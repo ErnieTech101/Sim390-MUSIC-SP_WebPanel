@@ -69,7 +69,7 @@ The `/ID` card uses fixed columns: job name in column 5, userid in column 21, li
 Before it loads a deck, the page runs a **deck check** for exactly these mistakes and lists any it finds, with **FIX IT** and **LOAD ANYWAY**.
 
 ## Card Punch (`Sim390_punch.html`)
-
+<img width="1000" alt="webpunch" src="https://github.com/user-attachments/assets/481b5769-309c-4d8b-9b54-ce9df7f892e8" />
 Before terminals, decks were punched on a keypunch, one card at a time. The punch page brings that back. Type, and each key punches a column while the character prints along the card's top edge. **REL** (Enter) drops the card in the stacker and feeds the next. A **program drum** sets tab stops (columns 5, 21 and 30 for MUSIC/SP `/ID` cards, or Assembler, FORTRAN, COBOL, or your own), **DUP** copies the previous card up to the next stop, and spoiled cards go in the waste bin. There's an optional punch clatter. **SEND TO READER** saves the stacker as a deck in the card reader's library.
 
 Sim390 1.7 has no working card punch device, so this page punches cards *for* the reader rather than taking output from MUSIC/SP.
