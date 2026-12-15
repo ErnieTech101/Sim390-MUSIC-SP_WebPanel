@@ -12,7 +12,7 @@ While it was built for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modifie
 
 ## What's in the box
 
-The panel is three web pages, served by one small Python helper program. Everything goes into C:\Sim390\panel. Nothing to configure. No setup required.
+The panel is three web pages, served by one small Python helper program. Create a new directory called C:\Sim390\panel and copy everything from the latest release into it. Nothing to configure. No setup required. It just works!
 
 | File | Page | What it does |
 |---|---|---|
