@@ -2,15 +2,17 @@
 <img width="1000" alt="webpanel" src="https://github.com/user-attachments/assets/9e9f50d6-19f2-429b-9ba5-81f30e89ab15" />
 A 1970s-style mainframe system control panel, line printer, card reader and keypunch for the Sim390 emulator, in your web browser.
 
-Sim390 is Dave Edwards' Windows emulator of an IBM ESA/390 mainframe, and MUSIC/SP is McGill University's time-sharing operating system that runs on it. This project gives that pairing a front panel worthy of the era: lamps, register readouts, a green-phosphor operator console, a line printer turning out green-bar paper, a card reader that reads real job decks, and a keypunch to punch them on. Everything runs in an ordinary web browser, on the Sim390 PC or any PC on your home network.
+Sim390 is Dave Edwards' Windows emulator of an IBM ESA/390 mainframe, and MUSIC/SP is McGill University's time-sharing operating system that runs on it. This web project gives that pairing a front panel worthy of the era: lamps, register readouts, a green-phosphor operator console, a line printer turning out green-bar paper, a card reader that reads real job decks, and a keypunch to punch them on. Everything runs in an ordinary web browser, on the Sim390 PC or any PC on your home network.
 
-It was built for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modified version of MUSIC/SP. It should work with any MUSIC/SP system running under **Sim390 1.7**.
+The heart of this utility is one Python scrip file called sim390panel.py also referred to in this README as 'The Helper'.
+
+It was built by ErnieTech with extensive help from Claude Opus 5.5 medium for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modified version of MUSIC/SP. It will work with any MUSIC/SP system running under **Sim390 1.7**.
 
 ---
 
-## What's in the box
+## What's in the Sim390 Web Panels
 
-The panel is four web pages and an Operator's Guide, served by one small Python helper program:
+The panel consists of four web pages, an Operator's Guide, Start-Stop-Restart .bat files, some support files and a small Python helper program that also serves as a simple web server:
 
 | File | Page | What it does |
 |---|---|---|
@@ -125,20 +127,20 @@ To try the pages without Sim390 at all, run `python sim390panel.py --demo`.
 
 ---
 
-## Safety
+## Security
 
 - The helper can only send a **fixed list** of Sim390 menu commands. **System Reset, External Interrupt and Exit are not in the program at all.**
 - **STOP, START and LOAD** only work when the helper is started with `--allow-control`, and each sits under a safety cover. LOAD needs a second **CONFIRM**.
 - Display-only operator commands go straight through. Anything else needs **Confirm**.
 - `printout.txt` and the console are only ever **read**.
-- **Sign-in:** with a `panel-passphrase.txt`, every other PC must enter the passphrase before it can see or press anything. Five wrong tries lock that PC out for five minutes, and restarting the helper signs everyone out. Without the file, `--lan` prints a warning and anyone on your network can use the panel.
+- **Sign-in:** edit the `panel-passphrase.txt` file, so other PC must enter the passphrase before it can see or press anything. Five wrong tries lock that PC out for five minutes, and restarting the helper signs everyone out. Without the file, `--lan` prints a warning and anyone on your network can use the panel. The passphrase can have up to 8 letters.
 - The helper refuses requests that another web site tries to send through your browser.
 - The panel uses plain HTTP, so it is meant for a **home network you trust**. Never expose port 8390 to the internet.
 - **QuickEdit gotcha:** clicking inside Sim390's console window starts a Windows text selection that freezes the console and stalls MUSIC/SP until you press Esc. The helper turns QuickEdit off in that window to prevent this.
 
 ## Limitations
 
-- The helper must run on the **same PC** as Sim390.
+- The helper must run on the **same PC** as Sim390 and in the /panels subdirectory of where you run Sim390 from.
 - It can't see the **3270 terminal screens**. Those are drawn as pictures, not text.
 - Rates are refreshed every 30 seconds and the socket table every 2 minutes.
 - Sim390 writes no page breaks to `printout.txt`, so the printer page draws a perforation every 66 lines.
