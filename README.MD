@@ -2,9 +2,9 @@
 
 **A 1970s-style mainframe system control panel, line printer and card reader for the Sim390 emulator, in your web browser.**
 
-Sim390 is Dave Edwards' Windows emulator of an IBM ESA/390 mainframe, and MUSIC/SP is McGill University's time-sharing operating system that runs on it. This project gives that pairing a front panel worthy of the era: lamps, register readouts, a green-phosphor operator console, a line printer turning out green-bar paper, and a card reader that reads real job decks. Everything runs in an ordinary web browser, on the Sim390 PC or any PC on your home network. This web-based utility works with both the original MUSIC/SP or the modified MUSIC/SP UM1.
+Sim390 is Dave Edwards' Windows emulator of an IBM ESA/390 mainframe, and MUSIC/SP is McGill University's time-sharing operating system that runs on it. This project gives that pairing a front panel worthy of the era: lamps, register readouts, a green-phosphor operator console, a line printer turning out green-bar paper, and a card reader that reads real job decks. Everything runs in an ordinary web browser, on the Sim390 PC or any PC on your home network.
 
-It was built for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modified version of MUSIC/SP. It should work with any MUSIC/SP system running under **Sim390 1.7**.
+While it was built for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modified version of MUSIC/SP, it should work with any MUSIC/SP system running under **Sim390 1.7**.
 
 <img width="1000" alt="webpanel" src="https://github.com/user-attachments/assets/9e9f50d6-19f2-429b-9ba5-81f30e89ab15" />
 
