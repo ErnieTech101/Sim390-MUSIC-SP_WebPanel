@@ -4,7 +4,7 @@ To use the card reader, replace the password in the sample deck below with your 
 
 ### Setting or changing the batch password
 
-Batch jobs (printing included) need a batch password. To set or change it, sign on to MUSIC/SP as `$000`, get to the `*Go` prompt and enter:
+Batch jobs (printing included) need a batch password. To set or change it, sign on to MUSIC/SP as `$000` (or whatever your login is IF you have VIP priveledges), get to the `*Go` prompt and enter:
 
 ```
 /vip on
