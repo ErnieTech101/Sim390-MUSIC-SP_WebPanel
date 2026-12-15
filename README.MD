@@ -6,7 +6,7 @@ Sim390 is Dave Edwards' Windows emulator of an IBM ESA/390 mainframe, and MUSIC/
 
 It was built for **MUSIC/SP 6.2 UM1**, a personal, non-commercial, modified version of MUSIC/SP. It should work with any MUSIC/SP system running under **Sim390 1.7**.
 
-> 📷 *Screenshot coming soon.*
+
 
 ---
 
