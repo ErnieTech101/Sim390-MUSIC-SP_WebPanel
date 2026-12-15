@@ -28,7 +28,7 @@ Buttons at the top of each page move between them, so you can keep the printer a
 ---
 
 ## System Control Panel
-
+<img width="1000" alt="webpanel" src="https://github.com/user-attachments/assets/9e9f50d6-19f2-429b-9ba5-81f30e89ab15" />
 The main page is laid out like the operator's panel of a 1970s IBM mainframe and fits a 1920×1080 screen:
 
 - **Lamps:** POWER, SYSTEM, WAIT, SUPV, PROBLEM, DAT, TN3270 and CHECK, plus a row of 64 lamps showing the **Program Status Word** bit by bit, and Sim390's uptime.
@@ -41,7 +41,7 @@ The main page is laid out like the operator's panel of a 1970s IBM mainframe and
 - **CPU keys:** **STOP**, **START** and **LOAD** (IPL), each under a red flip-up safety cover, with a **MANUAL** lamp that lights while the CPU is stopped. LOAD also asks you to **CONFIRM**.
 
 ## Line Printer (`Sim390_printer.html`)
-
+<img width="1000" alt="webprinter" src="https://github.com/user-attachments/assets/b4086e27-8c17-4142-9025-54a9a9ac399f" />
 Sim390's virtual IBM 1403 printer writes everything MUSIC/SP prints to `printout.txt`. The printer page follows that file as it grows, splits it into jobs at each `/ID` and `END OF JOB`, and shows them as 132-column green-bar paper with tractor holes and perforations. READY, PRINTING and FILE CHECK lamps show the printer's state. Each job can be **printed** on a real printer through the browser's Print dialog (landscape, plain paper) or **torn off** as a text file.
 
 To print a file from MUSIC/SP, use `PRINTBAT <file>`.
