@@ -30,7 +30,7 @@ Buttons at the top of each page move between them, so you can keep the printer a
 
 ---
 
-## System Control Panel ('sim390panel.html')
+## System Control Panel (`sim390panel.html`)
 <img width="1000" alt="webpanel" src="https://github.com/user-attachments/assets/9e9f50d6-19f2-429b-9ba5-81f30e89ab15" />
 The main page is laid out like the operator's panel of a 1970s IBM mainframe and fits a 1920×1080 screen:
 
