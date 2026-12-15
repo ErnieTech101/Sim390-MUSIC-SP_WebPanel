@@ -80,7 +80,7 @@ Sim390 1.7 has no working card punch device, so this page punches cards *for* th
 
 ## How it works, in brief
 
-The helper never changes or patches Sim390. Its source was never released, so the helper works it **from the outside**, the way a person at the PC would:
+Note: The helper never changes or patches Sim390. Its source was never released, so the helper works it **from the outside**, the way a person at the PC would. Using the resource identifiers located in a compiled .exe file, it internally clicks, selects, chooses menu and screen items, and files in dialog boxes on Sim390 the same way a human would. Except you don't see mouse movements, clicks, keypresses or dialog. They work in the background.
 
 - It reads the text of Sim390's **Operator console** window.
 - It picks items from Sim390's **Control window menu**, such as CPU > Display > Counters, by sending the same menu command numbers a mouse click would.
