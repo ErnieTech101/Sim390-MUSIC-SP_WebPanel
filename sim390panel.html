@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim390 System Control Panel</title>
+<style>
+  :root {
+    --frame: #23272b;         /* cabinet */
+    --panel: #5d7185;         /* steel blue-grey panel face */
+    --panel-dk: #4a5b6c;
+    --inset: #1b1f23;         /* recessed windows */
+    --cream: #efe6cf;         /* silk-screened labels */
+    --lamp-off: #33373b;
+    --lamp-on: #f7f9fb;       /* white lamp */
+    --lamp-glow: rgba(235, 242, 255, .6);
+    --red-on: #ff5a3c;
+    --green-on: #7dff9a;
+    --amber: #f4f6f8;         /* readouts: white, like a 1970s console display */
+    --phosphor: #5cff7a;      /* console */
+    --phosphor-dim: #2f8a43;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #121416; color: var(--cream);
+    font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    letter-spacing: .04em;
+  }
+  .cabinet { max-width: 1280px; margin: 16px auto; padding: 14px;
+    background: var(--frame); border-radius: 6px;
+    box-shadow: 0 0 0 2px #000, inset 0 1px 0 #3a4046; }
+  .panel { background: linear-gradient(#64798e, var(--panel) 40%, var(--panel-dk));
+    border-radius: 3px; padding: 12px 16px; margin-bottom: 12px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25); }
+  .title { display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 2px solid var(--cream); padding-bottom: 6px; margin-bottom: 10px; }
+  .title h1 { margin: 0; font-size: 20px; letter-spacing: .28em; font-weight: 700; }
+  .title .model { font-size: 11px; letter-spacing: .22em; opacity: .85; }
+  .label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .grow { flex: 1 1 0; min-width: 260px; }
+
+  /* lamps */
+  .lamps { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-end; }
+  .lampbox { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 64px; }
+  .lamp { width: 34px; height: 22px; border-radius: 3px; background: var(--lamp-off);
+    border: 2px solid #15181b; box-shadow: inset 0 2px 3px rgba(0,0,0,.6);
+    transition: background .25s, box-shadow .25s; }
+  .lamp.on { background: radial-gradient(ellipse at 50% 45%, #ffffff 0%, var(--lamp-on) 45%, #c9d0d8 85%, #9aa3ad 100%);
+    box-shadow: 0 0 10px var(--lamp-glow), inset 0 -2px 2px rgba(0,0,0,.2); }
+  .lamp.red.on { background: radial-gradient(circle at 50% 40%, #ffd0c0, var(--red-on) 60%, #b02a10);
+    box-shadow: 0 0 10px rgba(255,90,60,.6); }
+  .lamp.green.on { background: radial-gradient(circle at 50% 40%, #e0ffe6, var(--green-on) 60%, #2a9c47);
+    box-shadow: 0 0 10px rgba(125,255,154,.55); }
+
+  /* PSW bit lamps */
+  .bits { display: flex; gap: 10px; flex-wrap: wrap; }
+  .byte { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .byte .dots { display: flex; gap: 3px; padding: 4px 5px; background: var(--inset); border-radius: 2px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lamp-off); }
+  .dot.on { background: var(--lamp-on); box-shadow: 0 0 5px var(--lamp-glow); }
+
+  /* readouts */
+  .readout { font: 600 17px/1 "Courier New", Courier, monospace; color: var(--amber);
+    background: var(--inset); padding: 6px 8px; border-radius: 2px; letter-spacing: .12em;
+    text-shadow: 0 0 6px rgba(255,255,255,.35); display: inline-block; white-space: nowrap; }
+  .regs { display: grid; grid-template-columns: repeat(4, auto); gap: 6px 14px; justify-content: start; }
+  .reg { display: flex; align-items: center; gap: 6px; }
+  .reg .label { width: 34px; text-align: right; }
+  .reg .readout { font-size: 15px; padding: 4px 6px; }
+  .reg .readout.changed { color: #9fd0ff; }
+  .reg .readout.go { cursor: pointer; }
+  .reg .readout.go:hover { outline: 2px solid #9fd0ff; outline-offset: 1px; }
+  .regs.fr { grid-template-columns: repeat(2, auto); }
+  .asof { font-size: 10px; letter-spacing: .12em; opacity: .75; margin-top: 6px; }
+
+  /* push buttons */
+  button.push { font: 700 10px/1.2 Helvetica, Arial, sans-serif; letter-spacing: .14em;
+    text-transform: uppercase; color: #ffffff; background: linear-gradient(#3a6fc4, #1d4a96);
+    border: 2px solid #15181b; border-radius: 3px; padding: 8px 10px; cursor: pointer;
+    box-shadow: 0 3px 0 #15181b; }
+  button.push:active { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  button.push.white { background: linear-gradient(#2a4f8a, #16325f); }
+  button.push:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+  /* meters */
+  .meters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .meter { background: var(--inset); border-radius: 3px; padding: 8px; text-align: center; }
+  .meter .v { font: 600 22px/1.1 "Courier New", monospace; color: var(--amber);
+    text-shadow: 0 0 6px rgba(255,255,255,.3); }
+  .meter .u { font-size: 10px; letter-spacing: .14em; opacity: .8; }
+  svg.gauge { width: 150px; height: 88px; display: block; margin: 0 auto; }
+
+  /* chart recorder */
+  .recorder { background: #f3ecd8; border-radius: 2px; position: relative; height: 150px; color: #3b3328; }
+  .recorder svg { width: 100%; height: 100%; display: block; }
+  .tip { position: absolute; pointer-events: none; background: #1b1f23; color: var(--cream);
+    font: 11px/1.3 "Courier New", monospace; padding: 4px 6px; border-radius: 2px; display: none; white-space: nowrap; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font: 12px/1.3 "Courier New", monospace; }
+  th { text-align: left; font: 10px Helvetica, Arial, sans-serif; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--cream); padding: 4px 6px; border-bottom: 1px solid rgba(239,230,207,.5); }
+  td { padding: 3px 6px; color: var(--amber); border-bottom: 1px solid rgba(0,0,0,.25); }
+  td.off { color: #9a8f78; }
+  td { white-space: nowrap; }
+  .tablewrap { background: var(--inset); border-radius: 3px; padding: 4px; max-height: 300px; overflow: auto; }
+
+  /* console */
+  .console { background: #050a06; border-radius: 4px; padding: 10px 12px; height: 380px; overflow: auto;
+    font: 13px/1.35 "Courier New", Courier, monospace; color: var(--phosphor);
+    text-shadow: 0 0 4px rgba(92,255,122,.45); white-space: pre; letter-spacing: 0;
+    box-shadow: inset 0 0 30px rgba(0,0,0,.9); }
+  .console .rep { color: var(--phosphor-dim); }
+  .console .err { color: #b4ff8c; font-weight: 700; text-shadow: 0 0 6px rgba(160,255,120,.75); }
+  .consolebar { display: flex; gap: 14px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .consolebar label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+  .msg { color: #ffd36b; font-size: 12px; letter-spacing: .06em; min-height: 1em; }
+  .plate { font-size: 10px; letter-spacing: .2em; opacity: .7; text-align: center; margin-top: 4px; }
+
+  /* ---- landscape layout: fits one 1920x1080 screen ---- */
+  html, body { height: 100%; }
+  body { overflow: hidden; }
+  .cabinet { max-width: none; height: 100vh; margin: 0; border-radius: 0; padding: 10px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .panel { margin: 0; padding: 10px 14px; }
+  .top { flex: 0 0 auto; }
+  .title { margin-bottom: 8px; padding-bottom: 4px; }
+  .toprow { display: flex; align-items: center; gap: 28px; }
+  .pswblock { flex: 1; }
+  .pswhead { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .pswhead .readout { font-size: 15px; padding: 4px 8px; }
+  .bits { gap: 8px; flex-wrap: nowrap; }
+  .uptime { text-align: right; min-width: 150px; }
+  .main { flex: 1 1 auto; min-height: 0; display: grid; gap: 10px;
+    grid-template-columns: 560px minmax(0, 1fr) 545px; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .fill { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .btns { display: flex; gap: 6px; }
+  .regs { gap: 5px 10px; grid-template-columns: repeat(2, auto); }
+  .reg .readout { font-size: 14px; padding: 3px 6px; }
+  .meters.two { grid-template-columns: 1fr 1fr; }
+  .meters.three { grid-template-columns: repeat(4, 1fr); margin-top: 0; }
+  .meters.three .v { font-size: 18px; }
+  svg.gauge { width: 140px; height: 80px; }
+  .consolepanel { display: flex; flex-direction: column; }
+  .console { flex: 1 1 auto; height: auto; min-height: 0; font-size: 12px; }
+  .recorder { height: 140px; }
+  .fill .tablewrap { flex: 1 1 auto; max-height: none; overflow-x: hidden; }
+  td, th { padding: 3px 5px; }
+  
+  .plate { flex: 0 0 auto; margin: 0; }
+  /* smaller screens: let the page scroll as before */
+  @media (max-width: 1500px), (max-height: 860px) {
+    body { overflow: auto; }
+    .cabinet { height: auto; }
+    .main { grid-template-columns: 1fr; }
+    .console { height: 420px; }
+    .bits { flex-wrap: wrap; }
+    .toprow { flex-wrap: wrap; }
+  }
+
+  /* ---- v1.1: operator input and storage display ---- */
+  .field { font: 600 14px "Courier New", monospace; color: var(--amber); background: var(--inset);
+    border: 1px solid #0d0f11; border-radius: 2px; padding: 5px 7px; letter-spacing: .06em; }
+  .field:focus { outline: 2px solid #9fd0ff; outline-offset: 1px; }
+  .cmdbar { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+  .cmdbar .cmd { flex: 1; color: var(--phosphor); background: #050a06; text-transform: none; }
+  .cmdnote { min-height: 1.3em; font: 12px "Courier New", monospace; color: var(--cream); margin-top: 4px; }
+  .cmdnote .bad { color: #ffd36b; }
+  button.push.danger { background: linear-gradient(#ff8a70, #d8452a); color: #fff; }
+  button.push.small { padding: 5px 7px; font-size: 9px; }
+  .memform { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+  .memform label { display: flex; flex-direction: column; gap: 3px; }
+  .memform #mem-addr { width: 110px; text-transform: uppercase; }
+  .presets { display: flex; gap: 6px; }
+  .dump { flex: 1 1 auto; min-height: 60px; overflow: auto; background: var(--inset); border-radius: 3px;
+    padding: 6px 8px; font: 11px/1.35 "Courier New", monospace; color: var(--amber);
+    white-space: pre; text-shadow: 0 0 5px rgba(255,255,255,.25); }
+  /* storage dump lines are 80 characters: fit them without a slider */
+  .dump { overflow-x: hidden; overflow-y: auto; font-size: 10.5px; letter-spacing: 0; }
+  /* CPU keys under flip-up safety covers (v1.4) */
+  .consolebar { flex-wrap: nowrap; }
+  .cpuctl { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .lampbox.mini { min-width: 0; gap: 3px; }
+  .lampbox.mini .lamp { width: 26px; height: 14px; }
+  .lampbox.mini .label { font-size: 8px; }
+  .guard { position: relative; perspective: 260px; }
+  button.key { font: 700 10px/1 Helvetica, Arial, sans-serif; letter-spacing: .16em; text-transform: uppercase;
+    width: 74px; height: 30px; color: #fff; border: 2px solid #15181b; border-radius: 3px; cursor: pointer;
+    box-shadow: 0 3px 0 #15181b; }
+  button.key.stop { background: linear-gradient(#d24a36, #8e2214); }
+  button.key.start { background: linear-gradient(#3a6fc4, #1d4a96); }
+  button.key.ipl { background: linear-gradient(#eef1f4, #b9c1ca); color: #15181b; }
+  button.key.confirm { background: linear-gradient(#ff5a3c, #a8200c); color: #fff; animation: blink .8s steps(2) infinite; }
+  @keyframes blink { 50% { filter: brightness(1.35); } }
+  button.key:active { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  button.key:disabled { cursor: default; filter: saturate(.6) brightness(.8); }
+  .cover { position: absolute; inset: -5px -5px -7px; border-radius: 4px; cursor: pointer;
+    background: linear-gradient(160deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 35%),
+                rgba(205, 45, 30, .42);
+    border: 2px solid rgba(110, 18, 8, .95); box-shadow: 0 2px 6px rgba(0,0,0,.5);
+    transform-origin: 50% 0; transition: transform .35s ease; }
+  .guard.open .cover { transform: rotateX(118deg); pointer-events: none; }
+  .guard.locked .cover { cursor: not-allowed;
+    background: linear-gradient(160deg, rgba(255,255,255,.25) 0%, rgba(255,255,255,0) 35%), rgba(90, 90, 95, .55);
+    border-color: #15181b; }
+  .titleright { display: flex; align-items: center; gap: 16px; }
+  a.push { font: 700 10px/1.2 Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: #fff; text-decoration: none; background: linear-gradient(#3a6fc4, #1d4a96);
+    border: 2px solid #15181b; border-radius: 3px; padding: 5px 10px; box-shadow: 0 3px 0 #15181b; }
+  a.push:active { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  a.push.white { background: linear-gradient(#2a4f8a, #16325f); }
+  a.push.small { padding: 5px 7px; font-size: 9px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="cabinet">
+
+  <div class="panel top">
+    <div class="title">
+      <h1>SIM390 SYSTEM CONTROL PANEL</h1>
+      <span class="titleright"><span class="model" id="model">SIM390 · ESA/390 · MUSIC/SP 6.2 UM1</span>
+        <a class="push" href="/reader" target="sim390reader" title="Open the card reader page in its own tab">Reader</a>
+        <a class="push" href="/printer" target="sim390printer" title="Open the printer page in its own tab">Printer</a>
+        <a class="push" href="/punch" target="sim390punch" title="Open the card punch page in its own tab">Punch</a>
+        <a class="push" href="/guide" target="sim390guide" title="Operator's Guide (opens in a new tab)">Guide</a></span>
+    </div>
+    <div class="toprow">
+      <div class="lamps">
+        <div class="lampbox"><div class="lamp green" id="L-power"></div><span class="label">Power</span></div>
+        <div class="lampbox"><div class="lamp" id="L-system"></div><span class="label">System</span></div>
+        <div class="lampbox"><div class="lamp" id="L-wait"></div><span class="label">Wait</span></div>
+        <div class="lampbox"><div class="lamp" id="L-supv"></div><span class="label">Supv</span></div>
+        <div class="lampbox"><div class="lamp" id="L-prob"></div><span class="label">Problem</span></div>
+        <div class="lampbox"><div class="lamp" id="L-dat"></div><span class="label">DAT</span></div>
+        <div class="lampbox"><div class="lamp" id="L-tn"></div><span class="label">TN3270</span></div>
+        <div class="lampbox"><div class="lamp red" id="L-check"></div><span class="label">Check</span></div>
+      </div>
+      <div class="pswblock">
+        <div class="pswhead"><span class="label">Program status word</span><span class="readout" id="psw">-------- --------</span></div>
+        <div class="bits" id="pswbits"></div>
+        <div class="asof" id="psw-asof"></div>
+      </div>
+      <div class="uptime">
+        <div class="label">Up time</div>
+        <div class="readout" id="uptime">--</div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="col">
+      <div class="panel">
+        <div class="head">
+          <span class="label" id="regs-title">General registers</span>
+          <span class="btns"><button class="push" data-cmd="registers">Display regs</button>
+          <button class="push white" id="toggle-cr">Control regs</button></span>
+        </div>
+        <div class="regs" id="regs"></div>
+        <div class="asof" id="regs-asof"></div>
+      </div>
+      <div class="panel">
+        <div class="head">
+          <span class="label">Processor rates</span>
+          <button class="push" data-cmd="counters">Display counters</button>
+        </div>
+        <div class="meters three" id="ratetiles"></div>
+        <div class="asof" id="counters-asof"></div>
+      </div>
+      <div class="panel fill">
+        <div class="head">
+          <span class="label">Storage display</span>
+          <button class="push" id="mem-go">Display</button>
+        </div>
+        <div class="memform">
+          <label class="label">Real address (hex)<input id="mem-addr" class="field" value="0" maxlength="8" spellcheck="false"></label>
+          <label class="label">Length<select id="mem-len" class="field">
+            <option>32</option><option selected>64</option><option>128</option><option>256</option><option>512</option><option>1024</option></select></label>
+          <span class="presets"><button class="push white small" data-addr="0">PSA</button><button class="push white small" id="mem-ia">At PSW</button></span>
+        </div>
+        <div class="dump" id="dump">Enter an address and press Display.</div>
+        <div class="asof" id="mem-asof"></div>
+      </div>
+    </div>
+
+    <div class="panel col consolepanel">
+      <div class="consolebar">
+        <span class="label">Operator console</span>
+        <label><input type="checkbox" id="showrep"> Reports</label>
+        <label><input type="checkbox" id="follow" checked> Follow</label>
+        <a class="push white small" href="/api/console/log.txt" download id="savelog"
+           title="Download today's console log as a text file">Save log</a>
+        <div class="cpuctl" id="cpuctl">
+          <span class="label">CPU</span>
+          <div class="lampbox mini"><div class="lamp" id="L-manual"></div><span class="label">Manual</span></div>
+          <div class="guard" data-key="stop"><button class="key stop" disabled>Stop</button>
+            <div class="cover" title="Safety cover: click to lift"></div></div>
+          <div class="guard" data-key="start"><button class="key start" disabled>Start</button>
+            <div class="cover" title="Safety cover: click to lift"></div></div>
+          <div class="guard" data-key="ipl"><button class="key ipl" disabled>Load</button>
+            <div class="cover" title="Safety cover: click to lift"></div></div>
+        </div>
+      </div>
+      <div class="console" id="console" role="log" aria-live="polite"></div>
+      <form class="cmdbar" id="cmdform" autocomplete="off">
+        <span class="label">Operator input</span>
+        <input id="cmd" class="field cmd" maxlength="80" spellcheck="false" placeholder="Operator command, up to 80 characters">
+        <button class="push" type="submit" id="cmd-send">Enter</button>
+      </form>
+      <div class="cmdnote" id="cmdnote"></div>
+    </div>
+
+    <div class="col">
+      <div class="panel fill">
+        <div class="head">
+          <span class="label">I/O devices</span>
+          <button class="push" data-cmd="devices">Display devices</button>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>SI</th><th>Addr</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody id="devs"></tbody></table></div>
+        <div class="asof" id="devices-asof"></div>
+      </div>
+      <div class="panel fill">
+        <div class="head">
+          <span class="label">IUCV sockets</span>
+          <button class="push" data-cmd="sockets">Display sockets</button>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>#</th><th>Type</th><th>Local</th><th>Remote</th><th>Oper</th></tr></thead>
+          <tbody id="socks"></tbody></table></div>
+        <div class="asof" id="sockets-asof"></div>
+      </div>
+    </div>
+  </div>
+  <div class="plate">SIM390 BY DAVE EDWARDS · MUSIC/SP BY McGILL UNIVERSITY · PANEL FOR MUSIC/SP 6.2 UM1</div>
+</div>
+
+<script>
+// v1.6: if the helper asks for the passphrase, go to its sign-in page.
+(() => { const f = window.fetch.bind(window);
+  window.fetch = async (...a) => { const r = await f(...a);
+    if (r.status === 401) location.href = "/login"; return r; }; })();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let seq = 0, lines = [], regMode = 0, lastRegs = {};
+const RATES = [["svc","SVCs/s"],["ioint","I/O int/s"],["tranpi","Page faults/s"],
+               ["locrdblks","Disk blks rd/s"],["locwrblks","Disk blks wr/s"],["iucvinstr","Socket calls/s"]];
+
+/* PSW bit lamps, 64 bits in 8 bytes */
+(function buildBits() {
+  const box = $("pswbits");
+  for (let b = 0; b < 8; b++) {
+    const byte = document.createElement("div"); byte.className = "byte";
+    const dots = document.createElement("div"); dots.className = "dots";
+    for (let i = 0; i < 8; i++) { const d = document.createElement("div"); d.className = "dot"; d.id = "bit" + (b*8+i); dots.appendChild(d); }
+    const lab = document.createElement("span"); lab.className = "label"; lab.textContent = (b*8) + "–" + (b*8+7);
+    byte.appendChild(dots); byte.appendChild(lab); box.appendChild(byte);
+  }
+})();
+
+function gauge(svg, value, max) {
+  const f = Math.max(0, Math.min(1, value / max));
+  const a = Math.PI * (1 - f), cx = 75, cy = 78, r = 62;
+  let ticks = "";
+  for (let i = 0; i <= 10; i++) {
+    const t = Math.PI * (1 - i / 10), r1 = i % 5 ? 54 : 50;
+    ticks += `<line x1="${cx + r1*Math.cos(t)}" y1="${cy - r1*Math.sin(t)}" x2="${cx + 60*Math.cos(t)}" y2="${cy - 60*Math.sin(t)}" stroke="#efe6cf" stroke-width="${i % 5 ? 1 : 2}"/>`;
+  }
+  svg.innerHTML = `<path d="M13 78 A62 62 0 0 1 137 78" fill="none" stroke="#efe6cf" stroke-opacity=".35" stroke-width="2"/>${ticks}
+    <text x="13" y="88" font-size="9" fill="#efe6cf">0</text><text x="137" y="88" font-size="9" fill="#efe6cf" text-anchor="end">${max}</text>
+    <line x1="${cx}" y1="${cy}" x2="${cx + r*Math.cos(a)}" y2="${cy - r*Math.sin(a)}" stroke="#ff5a3c" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4" fill="#efe6cf"/>`;
+}
+function niceMax(v, floor) { const steps = [1,2,5,10,20,50,100,200,500]; for (const s of steps) if (v <= s && s >= floor) return s; return 1000; }
+const fmt = (v, d=1) => v == null ? "--" : (v >= 100 ? Math.round(v).toString() : v.toFixed(d));
+
+function lamp(id, on) { $(id).classList.toggle("on", !!on); }
+
+function renderRegs(s) {
+  const r = s.regs || {}, box = $("regs"); box.innerHTML = "";
+  const mode = ["gr", "cr", "fr"][regMode], pfx = ["R", "CR", "FR"][regMode];
+  const list = r[mode] || [], count = mode === "fr" ? 4 : 16;
+  box.classList.toggle("fr", mode === "fr");
+  for (let i = 0; i < count; i++) {
+    const blank = mode === "fr" ? "----------------" : "--------";
+    const v = list[i] || blank, key = pfx + (mode === "fr" ? i * 2 : i);
+    const el = document.createElement("div"); el.className = "reg";
+    const go = mode === "gr" && /^[0-9A-F]{8}$/.test(v);
+    el.innerHTML = `<span class="label">${key}</span><span class="readout${lastRegs[key] && lastRegs[key] !== v ? " changed" : ""}${go ? " go" : ""}"` +
+      (go ? ` title="Show storage at ${(parseInt(v, 16) & 0x7FFFFFFF).toString(16).toUpperCase()} (a real address; with DAT on, programs use virtual addresses, so it may not be what the program sees)"` : "") +
+      `>${v}</span>`;
+    if (go) el.querySelector(".readout").onclick = () => showMem((parseInt(v, 16) & 0x7FFFFFFF).toString(16).toUpperCase());
+    box.appendChild(el);
+  }
+  (r.gr || []).forEach((v,i) => lastRegs["R"+i] = v); (r.cr || []).forEach((v,i) => lastRegs["CR"+i] = v);
+  (r.fr || []).forEach((v,i) => lastRegs["FR"+(i*2)] = v);
+  $("regs-asof").textContent = s.regs_at ? `As of ${s.regs_at}. Registers change many times a second; this is one moment.` + (regMode === 0 ? " Click one to see storage at its address." : "") : "Not yet displayed.";
+}
+
+function renderRecorder(hist) {
+  const svg = $("rec"), W = svg.clientWidth || 800, H = svg.clientHeight || 150, pad = 26;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const max = niceMax(Math.max(0.1, ...hist.map(h => h.mips)), 1);
+  let g = "";
+  for (let i = 0; i <= 4; i++) { const y = H - pad - (H - 2*pad + 12) * i / 4 + 0;
+    g += `<line x1="40" x2="${W-8}" y1="${y}" y2="${y}" stroke="#b9ab8a" stroke-width="1" stroke-dasharray="${i ? "2 4" : ""}"/>
+          <text x="34" y="${y+3}" font-size="10" text-anchor="end" fill="#6b6050" font-family="Courier New">${+(max*i/4).toFixed(2)}</text>`; }
+  const n = Math.max(hist.length, 2), x = i => 40 + (W - 48) * i / (n - 1), yv = v => H - pad - (H - 2*pad + 12) * v / max;
+  if (hist.length > 1) g += `<polyline fill="none" stroke="#7a1f12" stroke-width="2" stroke-linejoin="round" points="${hist.map((h,i) => x(i)+","+yv(h.mips)).join(" ")}"/>`;
+  if (hist.length) { const l = hist.length - 1; g += `<circle cx="${x(l)}" cy="${yv(hist[l].mips)}" r="4" fill="#7a1f12" stroke="#f3ecd8" stroke-width="2"/>`;
+    g += `<text x="${W-8}" y="${H-6}" font-size="10" text-anchor="end" fill="#6b6050" font-family="Courier New">${hist[l].t}</text>
+          <text x="40" y="${H-6}" font-size="10" fill="#6b6050" font-family="Courier New">${hist[0].t}</text>`; }
+  else g += `<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="12" fill="#6b6050">Waiting for two counters reports…</text>`;
+  g += `<line id="cross" x1="0" x2="0" y1="8" y2="${H-pad}" stroke="#3b3328" stroke-width="1" visibility="hidden"/>`;
+  svg.innerHTML = g;
+  const rec = $("recorder"), tip = $("tip");
+  rec.onmousemove = e => {
+    if (hist.length < 2) return;
+    const rect = svg.getBoundingClientRect(), px = (e.clientX - rect.left) * W / rect.width;
+    const i = Math.max(0, Math.min(hist.length - 1, Math.round((px - 40) / ((W - 48) / (n - 1)))));
+    const c = svg.querySelector("#cross"); c.setAttribute("x1", x(i)); c.setAttribute("x2", x(i)); c.setAttribute("visibility", "visible");
+    tip.style.display = "block"; tip.textContent = `${hist[i].t}  ${hist[i].mips.toFixed(3)} MIPS  ${hist[i].io} I/O/s`;
+    tip.style.left = Math.min(rect.width - 190, (x(i) * rect.width / W) + 10) + "px"; tip.style.top = "8px";
+  };
+  rec.onmouseleave = () => { tip.style.display = "none"; const c = svg.querySelector("#cross"); if (c) c.setAttribute("visibility", "hidden"); };
+}
+
+function renderConsole() {
+  const box = $("console"), show = $("showrep").checked;
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 30;
+  box.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  for (const [n, t, rep] of lines) {
+    if (rep && !show) continue;
+    const d = document.createElement("div");
+    if (rep) d.className = "rep"; else if (/ERROR|NOT OPERATIONAL/.test(t)) d.className = "err";
+    d.textContent = t || " "; frag.appendChild(d);
+  }
+  box.appendChild(frag);
+  if ($("follow").checked && (atBottom || box.dataset.first !== "no")) { box.scrollTop = box.scrollHeight; box.dataset.first = "no"; }
+}
+
+function render(s) {
+  lamp("L-power", s.running);
+  const r = s.regs || {}, mc = r.mc || {}, rates = s.rates || {};
+  lamp("L-system", s.running && (rates.mips || 0) > 0.05);
+  lamp("L-wait", s.running && mc.wait === "1");
+  lamp("L-supv", s.running && mc.prob === "0");
+  lamp("L-prob", s.running && mc.prob === "1");
+  lamp("L-dat", s.running && mc.datmode === "1");
+  lamp("L-tn", s.running && (s.counters || {})["isoc.numxent"] > 0);
+  lamp("L-check", !!s.msg);
+  lamp("L-manual", s.running && s.cpu === "stopped");
+  allowControl = !!s.allow_control;
+  if (s.ipl_device) document.querySelector('.guard[data-key=ipl]').title = "IPL (load) from device " + s.ipl_device;
+  document.querySelectorAll(".guard").forEach(g => {
+    g.classList.toggle("locked", !allowControl);
+    g.querySelector(".cover").title = allowControl ? "Safety cover: click to lift"
+      : "Locked: start the helper with --allow-control to use the CPU keys";
+  });
+  $("msg").textContent = s.msg || "";
+  $("uptime").textContent = (s.proc || {}).uptime || "--";
+  $("model").textContent = "SIM390 · ESA/390 · MUSIC/SP 6.2 UM1" + (s.pid ? "  ·  PID " + s.pid : "");
+
+  if (r.psw) {
+    $("psw").textContent = r.psw.slice(0,8) + " " + r.psw.slice(8);
+    const bits = BigInt("0x" + r.psw);
+    for (let i = 0; i < 64; i++) $("bit" + i).classList.toggle("on", ((bits >> BigInt(63 - i)) & 1n) === 1n);
+    $("psw-asof").textContent = `As of ${s.regs_at}. Bit 14 is the wait bit, bit 15 is problem state, bit 5 is DAT.`;
+  }
+  renderRegs(s);
+
+  const mips = rates.mips, host = (s.proc || {}).cpu_pct;
+  const tiles = [[fmt(mips, 2), "MIPS"], [fmt(host), "Host CPU %"]].concat(RATES.map(([k, u]) => [fmt(rates[k]), u]));
+  $("ratetiles").innerHTML = tiles.map(([v, u]) => `<div class="meter"><div class="v">${v}</div><div class="u">${u}</div></div>`).join("");
+  $("counters-asof").textContent = s.counters_at ? `Counters as of ${s.counters_at}; Sim390 is asked every ${s.safe_every.counters} seconds. Host figures are live.` : "Waiting for the first counters report.";
+
+  $("devs").innerHTML = (s.devices || []).map(d => `<tr><td>${d.si}</td><td>${d.devn}</td><td>${d.type}</td>
+     <td class="${d.enabled ? "" : "off"}">${d.enabled ? "Enabled" : "Not in use"}</td><td>${d.note}</td></tr>`).join("");
+  $("devices-asof").textContent = s.devices_at ? `As of ${s.devices_at}. Device types are inferred from Sim390's type codes.` : "";
+  $("socks").innerHTML = (s.sockets || []).map(k => `<tr><td>${k.soc}</td><td>${k.type}</td><td>${k.local}</td><td>${k.remote}</td><td>${k.oper}</td></tr>`).join("")
+     || `<tr><td colspan="5" class="off">No sockets listed yet</td></tr>`;
+  $("sockets-asof").textContent = s.sockets_at ? `As of ${s.sockets_at}; asked every ${s.safe_every.sockets} seconds.` : "";
+
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state?since=" + seq); let s = await r.json();
+    if (s.seq < seq) {            // helper was restarted: start the console afresh
+      seq = 0; lines = [];
+      s = await (await fetch("/api/state?since=0")).json();
+    }
+    if (s.console.length) { lines = lines.concat(s.console).slice(-2000); seq = s.seq; renderConsole(); }
+    render(s); renderExtras(s);
+  } catch (e) { $("msg").textContent = "Lost contact with the panel helper"; lamp("L-check", true); lamp("L-power", false); }
+}
+document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = async () => {
+  await fetch("/api/display/" + b.dataset.cmd, { method: "POST" }); setTimeout(poll, 1500);
+});
+$("toggle-cr").onclick = () => { regMode = (regMode + 1) % 3;
+  $("toggle-cr").textContent = ["Control regs", "Float regs", "General regs"][regMode];
+  $("regs-title").textContent = ["General registers", "Control registers", "Floating-point registers"][regMode]; poll(); };
+$("showrep").onchange = renderConsole;
+
+/* ---- v1.1: operator input ---- */
+let pendingConfirm = null;
+async function sendCmd(confirmed) {
+  const text = $("cmd").value.trim(); if (!text) return;
+  const r = await fetch("/api/console", { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ text, confirmed: !!confirmed }) });
+  const j = await r.json(), btn = $("cmd-send");
+  if (j.confirm) {
+    pendingConfirm = text; btn.textContent = "Confirm"; btn.classList.add("danger");
+    $("cmdnote").innerHTML = `<span class="bad">${j.error} Press Confirm, or change the text to cancel.</span>`; return;
+  }
+  pendingConfirm = null; btn.textContent = "Enter"; btn.classList.remove("danger");
+  if (!j.ok) { $("cmdnote").innerHTML = `<span class="bad">${j.error}</span>`; return; }
+  $("cmdnote").textContent = "Sent to the operator console: " + text; $("cmd").value = "";
+  setTimeout(poll, 1500);
+}
+$("cmdform").onsubmit = e => { e.preventDefault(); sendCmd(pendingConfirm !== null && pendingConfirm === $("cmd").value.trim()); };
+$("cmd").oninput = () => { if (pendingConfirm !== null) { pendingConfirm = null; $("cmd-send").textContent = "Enter"; $("cmd-send").classList.remove("danger"); $("cmdnote").textContent = ""; } };
+
+/* ---- v1.1: storage display ---- */
+let lastDumpAt = "";
+async function showMem(addr) {
+  if (addr !== undefined) $("mem-addr").value = addr;
+  const r = await fetch("/api/memory", { method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ addr: $("mem-addr").value, len: +$("mem-len").value }) });
+  const j = await r.json();
+  $("dump").textContent = j.ok ? "Asking Sim390…" : j.error;
+  if (j.ok) setTimeout(poll, 3500);
+}
+$("mem-go").onclick = () => showMem();
+$("mem-addr").onkeydown = e => { if (e.key === "Enter") showMem(); };
+document.querySelectorAll("button[data-addr]").forEach(b => b.onclick = () => showMem(b.dataset.addr));
+$("mem-ia").onclick = () => { const psw = $("psw").textContent.replace(" ", "");
+  if (/^[0-9A-F]{16}$/.test(psw)) showMem((parseInt(psw.slice(8), 16) & 0x7FFFFFF0).toString(16).toUpperCase()); };
+function renderExtras(s) {
+  const m = s.memdump || {};
+  if (m.at && m.at !== lastDumpAt) {
+    lastDumpAt = m.at;
+    $("dump").textContent = m.error ? "Not displayed: " + m.error : (m.lines && m.lines.length ? m.lines.join("\n") : "Sim390 printed nothing for that address.");
+    $("mem-asof").textContent = `${m.len} bytes from real address ${m.addr}, as of ${m.at}.`;
+  }
+  if (s.allow_input === false) { $("cmd").disabled = true; $("cmd").placeholder = "Operator input is turned off (--no-input)"; }
+  const last = (s.cmdlog || []).slice(-1)[0];
+  if (last && last.result !== "sent" && !$("cmdnote").textContent) $("cmdnote").innerHTML = `<span class="bad">${last.t} ${last.text}: ${last.result}</span>`;
+}
+// CPU keys: lift the cover, then press. The cover drops after 10 seconds.
+let allowControl = false;
+document.querySelectorAll(".guard").forEach(g => {
+  const key = g.querySelector("button.key"), cover = g.querySelector(".cover");
+  const label = key.textContent;
+  const close = () => { g.classList.remove("open"); key.disabled = true; clearTimeout(g._t);
+                        g._armed = false; key.textContent = label; key.classList.remove("confirm"); };
+  cover.addEventListener("click", () => {
+    if (!allowControl) { $("cmdnote").innerHTML = '<span class="bad">CPU keys are locked. Start the helper with --allow-control.</span>'; return; }
+    g.classList.add("open"); key.disabled = false;
+    clearTimeout(g._t); g._t = setTimeout(close, 10000);
+  });
+  key.addEventListener("click", async () => {
+    const which = g.dataset.key;
+    if (which === "ipl" && !g._armed) {          // IPL needs a second press
+      g._armed = true; key.textContent = "Confirm"; key.classList.add("confirm");
+      $("cmdnote").innerHTML = '<span class="bad">IPL restarts MUSIC/SP and signs everyone off. ' +
+        'For a clean restart, enter STOP at operator input first. Press CONFIRM to IPL.</span>';
+      clearTimeout(g._t); g._t = setTimeout(close, 10000);
+      return;
+    }
+    close();
+    try {
+      const r = await (await fetch("/api/control/" + which, {method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({cover: "lifted", confirmed: which === "ipl"})})).json();
+      $("cmdnote").innerHTML = r.ok ? (which === "ipl" ? "IPL sent." : `${which.toUpperCase()} CPU sent.`)
+        : `<span class="bad">${which.toUpperCase()} not sent: ${r.error}</span>`;
+    } catch (e) { $("cmdnote").innerHTML = '<span class="bad">Lost contact with the panel helper</span>'; }
+    poll();
+  });
+});
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>

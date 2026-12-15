@@ -1,0 +1,7 @@
+/END
+/ID CARDTST         $000000  010 500 000
+/PASSWORD=Cessna172
+/INC REXX
+say 'Hello from the Sim390 card reader!'
+say 'Today is' date() 'and the time is' time()
+/END

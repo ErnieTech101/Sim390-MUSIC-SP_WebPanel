@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim390 Line Printer</title>
+<style>
+  :root {
+    --frame: #23272b; --panel: #5d7185; --panel-dk: #4a5b6c; --inset: #1b1f23;
+    --cream: #efe6cf; --lamp-off: #33373b; --lamp-on: #f7f9fb; --lamp-glow: rgba(235,242,255,.6);
+    --red-on: #ff5a3c; --white: #f4f6f8;
+    --lh: 17px;                 /* one printed line (6 lines per inch, scaled) */
+    --bar: #d5ead2;             /* green bar */
+    --paper: #fbfaf4;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #121416; color: var(--cream); overflow: hidden;
+    font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .04em; }
+  .cabinet { height: 100vh; padding: 10px; background: var(--frame);
+    display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: linear-gradient(#64798e, var(--panel) 40%, var(--panel-dk));
+    border-radius: 3px; padding: 10px 14px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25); }
+  .title { display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 2px solid var(--cream); padding-bottom: 4px; margin-bottom: 8px; }
+  .title h1 { margin: 0; font-size: 20px; letter-spacing: .28em; font-weight: 700; }
+  .model { font-size: 11px; letter-spacing: .22em; opacity: .85; }
+  .titleright { display: flex; align-items: center; gap: 16px; }
+  .label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+  .asof { font-size: 10px; letter-spacing: .12em; opacity: .75; margin-top: 6px; }
+
+  .toprow { display: flex; align-items: center; gap: 34px; }
+  .lamps { display: flex; gap: 18px; align-items: flex-end; }
+  .lampbox { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 64px; }
+  .lamp { width: 34px; height: 22px; border-radius: 3px; background: var(--lamp-off);
+    border: 2px solid #15181b; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); transition: background .25s, box-shadow .25s; }
+  .lamp.on { background: radial-gradient(ellipse at 50% 45%, #fff 0%, var(--lamp-on) 45%, #c9d0d8 85%, #9aa3ad 100%);
+    box-shadow: 0 0 10px var(--lamp-glow), inset 0 -2px 2px rgba(0,0,0,.2); }
+  .lamp.red.on { background: radial-gradient(circle at 50% 40%, #ffd0c0, var(--red-on) 60%, #b02a10);
+    box-shadow: 0 0 10px rgba(255,90,60,.6); }
+  .counts { display: flex; gap: 14px; }
+  .count { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .readout { font: 600 17px/1 "Courier New", Courier, monospace; color: var(--white);
+    background: var(--inset); padding: 5px 8px; border-radius: 2px; letter-spacing: .12em;
+    text-shadow: 0 0 6px rgba(255,255,255,.35); min-width: 86px; text-align: right; }
+  .fileinfo { flex: 1; text-align: right; font: 12px "Courier New", monospace; color: var(--white); opacity: .85; }
+
+  button.push, a.push { font: 700 10px/1.2 Helvetica, Arial, sans-serif; letter-spacing: .14em;
+    text-transform: uppercase; color: #fff; text-decoration: none; background: linear-gradient(#3a6fc4, #1d4a96);
+    border: 2px solid #15181b; border-radius: 3px; padding: 6px 10px; cursor: pointer; box-shadow: 0 3px 0 #15181b; }
+  button.push:active, a.push:active { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  button.push:focus-visible, a.push:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  .main { flex: 1 1 auto; min-height: 0; display: grid; gap: 10px; grid-template-columns: 490px minmax(0, 1fr); }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .head label { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+
+  /* print queue */
+  .queue { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--inset); border-radius: 3px; padding: 4px; }
+  table { width: 100%; border-collapse: collapse; font: 12px/1.3 "Courier New", monospace; }
+  th { text-align: left; font: 10px Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--cream); padding: 4px 6px; border-bottom: 1px solid rgba(239,230,207,.5); position: sticky; top: 0; background: var(--inset); }
+  td { padding: 4px 6px; color: var(--white); border-bottom: 1px solid rgba(255,255,255,.07); white-space: nowrap; }
+  tr.job { cursor: pointer; }
+  tr.job:hover td { background: rgba(58,111,196,.25); }
+  tr.job.sel td { background: rgba(58,111,196,.45); }
+  td.num { text-align: right; }
+  td .st { font: 9px Helvetica, Arial, sans-serif; letter-spacing: .14em; }
+  td .st.printing { color: #9fd0ff; }
+  td button.push { padding: 3px 6px; font-size: 9px; box-shadow: 0 2px 0 #15181b; }
+  td.acts { display: flex; gap: 5px; }
+  .empty { padding: 14px; font: 12px "Courier New", monospace; color: var(--white); opacity: .7; white-space: normal; }
+
+  /* the printer: paper feeding up out of the cabinet */
+  .bed { flex: 1 1 auto; min-height: 0; overflow: auto; border-radius: 3px; padding: 18px 0 40px;
+    background: linear-gradient(#0d0f11, #1a1e22); box-shadow: inset 0 10px 24px rgba(0,0,0,.85); }
+  .paper { width: calc(132ch + 120px); margin: 0 auto; font: 13px/var(--lh) "Courier New", Courier, monospace; }
+  .page { position: relative; padding: 0 60px; background-color: var(--paper);
+    background-image:
+      radial-gradient(circle at 22px calc(var(--lh) * 1.5), #14171a 5.5px, transparent 6.5px),
+      radial-gradient(circle at calc(100% - 22px) calc(var(--lh) * 1.5), #14171a 5.5px, transparent 6.5px),
+      linear-gradient(to right, transparent 44px, rgba(0,0,0,.12) 44px, rgba(0,0,0,.12) 45px, transparent 45px,
+                      transparent calc(100% - 45px), rgba(0,0,0,.12) calc(100% - 45px), rgba(0,0,0,.12) calc(100% - 44px), transparent calc(100% - 44px)),
+      repeating-linear-gradient(to bottom, var(--bar) 0, var(--bar) calc(var(--lh) * 3), transparent calc(var(--lh) * 3), transparent calc(var(--lh) * 6));
+    background-size: 100% calc(var(--lh) * 3), 100% calc(var(--lh) * 3), 100% 100%, calc(100% - 120px) 100%;
+    background-position: 0 0, 0 0, 0 0, 60px 0;
+    background-repeat: repeat-y, repeat-y, no-repeat, repeat-y;
+    box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  .page pre { margin: 0; padding: 0; white-space: pre; overflow: hidden; color: #26292c;
+    text-shadow: 0 0 .6px rgba(20,20,30,.55); letter-spacing: 0; }
+  .perf { height: 0; border-top: 2px dashed #b9b6aa; margin: 0 auto; width: calc(132ch + 120px); position: relative; }
+  .jobstart { position: relative; }
+  .jobstart .tag { position: absolute; right: 64px; top: 2px; font: 700 9px Helvetica, Arial, sans-serif;
+    letter-spacing: .16em; color: #6c8a68; }
+  .newjob { height: 26px; }
+  .note { font-size: 10px; letter-spacing: .12em; opacity: .75; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="cabinet">
+
+  <div class="panel">
+    <div class="title">
+      <h1>SIM390 LINE PRINTER</h1>
+      <span class="titleright"><span class="model">PRINTER 00E · 132 COLUMNS · MUSIC/SP 6.2 UM1</span>
+        <a class="push" href="/reader" target="sim390reader">Reader</a>
+        <a class="push" href="/" target="sim390panel">Control panel</a></span>
+    </div>
+    <div class="toprow">
+      <div class="lamps">
+        <div class="lampbox"><div class="lamp" id="L-ready"></div><span class="label">Ready</span></div>
+        <div class="lampbox"><div class="lamp" id="L-print"></div><span class="label">Printing</span></div>
+        <div class="lampbox"><div class="lamp red" id="L-check"></div><span class="label">File check</span></div>
+      </div>
+      <div class="counts">
+        <div class="count"><div class="readout" id="C-jobs">0</div><span class="label">Jobs</span></div>
+        <div class="count"><div class="readout" id="C-lines">0</div><span class="label">Lines</span></div>
+        <div class="count"><div class="readout" id="C-pages">0</div><span class="label">Pages (est.)</span></div>
+      </div>
+      <div class="fileinfo" id="fileinfo">Waiting for the helper…</div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel col">
+      <div class="head"><span class="label">Print queue</span><span class="label">Newest first</span></div>
+      <div class="queue">
+        <table>
+          <thead><tr><th>#</th><th>Job</th><th>User</th><th>Time</th><th class="num">Lines</th><th></th><th></th></tr></thead>
+          <tbody id="jobs"></tbody>
+        </table>
+        <div class="empty" id="nojobs">No printer output yet. Try PRINTBAT &lt;file&gt; from a MUSIC/SP terminal.</div>
+      </div>
+      <div class="note">Click a job to find it on the paper. Print sends it to a Windows printer; Tear off saves it as a text file.</div>
+    </div>
+
+    <div class="panel col">
+      <div class="head">
+        <span class="label">Forms · continuous green-bar paper</span>
+        <label><input type="checkbox" id="follow" checked> Follow new output</label>
+      </div>
+      <div class="bed" id="bed"><div class="paper" id="paper"></div></div>
+      <div class="note">Sim390's printer file has no page-break marks, so each job starts a new sheet and
+        perforations are drawn every 66 lines (11-inch forms at 6 lines per inch).</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PAGE_LINES = 66;
+let seq = 0, jobs = [], text = {}, selected = 0;
+const pageEls = {};           // job number -> container element on the paper
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c])); }
+
+function renderJob(n) {
+  let box = pageEls[n];
+  const paper = $("paper");
+  if (!box) {
+    box = document.createElement("div");
+    box.className = "jobstart"; box.id = "job-" + n;
+    paper.appendChild(box);
+    pageEls[n] = box;
+  }
+  const lines = text[n] || [];
+  const job = jobs.find(j => j.n === n);
+  let html = "";
+  for (let i = 0; i < lines.length || i === 0; i += PAGE_LINES) {
+    if (i > 0) html += '<div class="perf"></div>';
+    html += '<div class="page">' + (i === 0 && job ? '<span class="tag">JOB ' + n + ' · ' + esc(job.name) + '</span>' : "") +
+            '<pre>' + esc(lines.slice(i, i + PAGE_LINES).map(l => l.slice(0, 132)).join("\n")) + "\n</pre></div>";
+  }
+  html += '<div class="perf"></div><div class="newjob"></div>';
+  box.innerHTML = html;
+}
+
+function renderQueue() {
+  const tb = $("jobs");
+  $("nojobs").style.display = jobs.length ? "none" : "";
+  tb.innerHTML = jobs.slice().reverse().map(j =>
+    '<tr class="job' + (j.n === selected ? " sel" : "") + '" data-n="' + j.n + '">' +
+    '<td class="num">' + j.n + '</td><td>' + esc(j.name) + '</td><td>' + esc(j.user) + '</td>' +
+    '<td>' + esc(j.when.slice(-5)) + '</td><td class="num">' + j.lines + '</td>' +
+    '<td><span class="st' + (j.ended ? "" : " printing") + '">' + (j.ended ? "DONE" : "PRINTING") + '</span></td>' +
+    '<td class="acts"><button class="push" data-print="' + j.n + '" title="Print this job on a Windows printer">Print</button>' +
+    '<button class="push" data-tear="' + j.n + '" title="Save this job as a text file">Tear off</button></td></tr>').join("");
+}
+
+$("jobs").addEventListener("click", e => {
+  const pr = e.target.closest("[data-print]");
+  if (pr) { e.stopPropagation(); printJob(+pr.dataset.print); return; }
+  const tear = e.target.closest("[data-tear]");
+  if (tear) { e.stopPropagation(); location.href = "/api/printer/job/" + tear.dataset.tear + ".txt"; return; }
+  const tr = e.target.closest("tr.job");
+  if (!tr) return;
+  selected = +tr.dataset.n;
+  $("follow").checked = false;
+  const el = pageEls[selected];
+  if (el) $("bed").scrollTo({top: el.offsetTop - 18, behavior: "smooth"});
+  renderQueue();
+});
+$("bed").addEventListener("wheel", () => { $("follow").checked = false; }, {passive: true});
+
+// Print one job on a real printer, through the browser's own Print dialog.
+// The job goes into a hidden frame laid out for landscape Letter/A4 paper,
+// 132 columns across, plain white paper (no green bars).
+function printJob(n) {
+  const job = jobs.find(j => j.n === n);
+  const lines = text[n] || [];
+  if (!job || !lines.length) return;
+  let f = $("printframe");
+  if (f) f.remove();
+  f = document.createElement("iframe");
+  f.id = "printframe";
+  f.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(f);
+  const title = "JOB " + n + " " + job.name + " " + job.user + " " + job.when;
+  f.contentDocument.open();
+  f.contentDocument.write('<!DOCTYPE html><html><head><title>' + esc(title) + '</title><style>' +
+    '@page { size: landscape; margin: 0.45in 0.4in; }' +
+    'body { margin: 0; }' +
+    'pre { font: 11.4px/1.32 "Courier New", Courier, monospace; margin: 0; white-space: pre; color: #000; }' +
+    '.hd { font: 9px Helvetica, Arial, sans-serif; letter-spacing: .12em; color: #555;' +
+    ' border-bottom: 1px solid #999; padding-bottom: 3px; margin-bottom: 6px; }' +
+    '</style></head><body><div class="hd">SIM390 LINE PRINTER · ' + esc(title) + '</div><pre>' +
+    esc(lines.map(l => l.slice(0, 132)).join("\n")) + '</pre></body></html>');
+  f.contentDocument.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); }, 150);
+}
+
+async function poll() {
+  try {
+    let s = await (await fetch("/api/printer?since=" + seq)).json();
+    if (s.seq < seq) s = await (await fetch("/api/printer?since=0")).json();   // helper restarted
+    if (s.reset) {                                  // start over (new file or first load)
+      text = {}; for (const k in pageEls) delete pageEls[k];
+      $("paper").innerHTML = "";
+    }
+    jobs = s.jobs;
+    const changed = new Set();
+    for (const [, n, t] of s.lines) { (text[n] = text[n] || []).push(t); changed.add(n); }
+    for (const j of jobs) if (!pageEls[j.n]) changed.add(j.n);
+    // drop jobs the helper no longer keeps
+    for (const k in pageEls) if (!jobs.find(j => j.n === +k)) { pageEls[k].remove(); delete pageEls[k]; delete text[k]; }
+    [...changed].sort((a, b) => a - b).forEach(renderJob);
+    seq = s.seq;
+    renderQueue();
+
+    const recent = s.now - s.last < 3;
+    $("L-ready").classList.toggle("on", s.found);
+    $("L-print").classList.toggle("on", s.found && recent);
+    $("L-check").classList.toggle("on", !s.found);
+    $("C-jobs").textContent = jobs.length;
+    $("C-lines").textContent = s.total_lines;
+    $("C-pages").textContent = jobs.reduce((p, j) => p + Math.max(1, Math.ceil(j.lines / PAGE_LINES)), 0);
+    $("fileinfo").textContent = s.found
+      ? s.path + "  ·  " + (s.size / 1024).toFixed(1) + " KB  ·  as of " + new Date().toLocaleTimeString()
+      : "Can't find " + s.path + " (start the helper with --printout <path>)";
+    if (changed.size && $("follow").checked) $("bed").scrollTop = $("bed").scrollHeight;
+  } catch (e) {
+    $("fileinfo").textContent = "Helper not answering. Is sim390panel.py running?";
+    $("L-ready").classList.remove("on"); $("L-print").classList.remove("on");
+  }
+  setTimeout(poll, 1000);
+}
+poll();
+</script>
+</body>
+</html>

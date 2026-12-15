@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim390 Web Panel - Operator's Guide</title>
+<style>
+  :root { --paper: #fbfaf5; --ink: #161616; --rule: #222; --dim: #555; --side: #efece2; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: #d9d6cc; color: var(--ink); font: 16px/1.6 Georgia, "Times New Roman", serif; }
+  nav { position: fixed; top: 0; left: 0; bottom: 0; width: 290px; overflow: auto; background: var(--side);
+    border-right: 2px solid var(--rule); padding: 22px 18px; font: 13px/1.5 "Courier New", Courier, monospace; }
+  nav h2 { font-size: 13px; letter-spacing: .2em; margin: 0 0 12px; border-bottom: 2px solid var(--rule); padding-bottom: 6px; }
+  nav a { display: block; color: var(--ink); text-decoration: none; padding: 2px 0; }
+  nav a:hover { text-decoration: underline; }
+  nav a.sub { padding-left: 18px; color: #333; }
+  nav .back { margin-top: 18px; border-top: 1px solid #999; padding-top: 10px; }
+  main { margin-left: 290px; padding: 30px 40px 80px; }
+  .sheet { max-width: 900px; margin: 0 auto; background: var(--paper); padding: 50px 64px; box-shadow: 0 2px 14px rgba(0,0,0,.25); }
+  .cover { border: 3px solid var(--rule); padding: 40px 44px; margin-bottom: 50px; font-family: "Courier New", Courier, monospace; }
+  .cover .form { display: flex; justify-content: space-between; font-size: 13px; letter-spacing: .1em; border-bottom: 2px solid var(--rule); padding-bottom: 8px; }
+  .cover h1 { font-size: 34px; letter-spacing: .12em; line-height: 1.25; margin: 50px 0 8px; }
+  .cover .subtitle { font-size: 18px; letter-spacing: .14em; margin-bottom: 60px; }
+  .cover .bars { height: 14px; border-top: 3px solid var(--rule); border-bottom: 3px solid var(--rule); margin: 30px 0; }
+  .cover p { font-size: 13px; line-height: 1.5; }
+  h2 { font: 700 22px/1.3 "Courier New", Courier, monospace; letter-spacing: .06em; border-bottom: 2px solid var(--rule);
+    padding-bottom: 6px; margin: 54px 0 16px; }
+  h3 { font: 700 17px/1.3 "Courier New", Courier, monospace; letter-spacing: .04em; margin: 30px 0 8px; }
+  code, kbd, pre { font-family: "Courier New", Courier, monospace; }
+  code { background: #ebe8dc; padding: 0 3px; font-size: 14px; }
+  kbd { border: 1px solid #555; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; font-size: 13px; background: #fff; }
+  pre { background: #f0ede2; border-left: 3px solid var(--rule); padding: 10px 14px; font-size: 14px; line-height: 1.4; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 14.5px; }
+  th, td { border: 1px solid #555; padding: 5px 8px; vertical-align: top; text-align: left; }
+  th { background: #ebe8dc; font: 700 13px "Courier New", Courier, monospace; letter-spacing: .06em; }
+  figure { margin: 24px 0; text-align: center; }
+  figure img { max-width: 100%; border: 1px solid #999; background: #fff; }
+  figcaption { font: 700 13px "Courier New", Courier, monospace; letter-spacing: .08em; margin-top: 6px; }
+  .note { border: 2px solid var(--rule); padding: 10px 14px; margin: 16px 0; background: #fff; }
+  .note b:first-child { font-family: "Courier New", Courier, monospace; letter-spacing: .1em; }
+  .warn { border-width: 3px; }
+  .footer { margin-top: 60px; border-top: 2px solid var(--rule); padding-top: 10px; font-size: 13px; color: var(--dim); }
+  @media (max-width: 1000px) { nav { position: static; width: auto; border-right: 0; border-bottom: 2px solid var(--rule); }
+    main { margin-left: 0; padding: 10px; } .sheet { padding: 24px; } }
+  @media print { nav { display: none; } main { margin: 0; padding: 0; } body { background: #fff; }
+    .sheet { box-shadow: none; padding: 0; max-width: none; } h2 { break-before: page; } .cover { break-after: page; } }
+</style>
+</head>
+<body>
+<nav>
+  <h2>CONTENTS</h2>
+  <a href="#preface">Preface</a>
+  <a href="#intro">1. Introduction</a>
+  <a href="#install">2. Installing and starting</a>
+  <a class="sub" href="#files">The files</a>
+  <a class="sub" href="#start">Starting and stopping</a>
+  <a class="sub" href="#options">Startup options</a>
+  <a class="sub" href="#signin">Sign-in for other PCs</a>
+  <a href="#panel">3. System Control Panel</a>
+  <a class="sub" href="#lamps">Lamps and the PSW</a>
+  <a class="sub" href="#registers">Registers</a>
+  <a class="sub" href="#rates">Processor rates</a>
+  <a class="sub" href="#storage">Storage display</a>
+  <a class="sub" href="#console">Operator console</a>
+  <a class="sub" href="#input">Operator input</a>
+  <a class="sub" href="#cpukeys">STOP, START and LOAD</a>
+  <a class="sub" href="#devices">Devices and sockets</a>
+  <a href="#printer">4. Line Printer</a>
+  <a href="#reader">5. Card Reader</a>
+  <a class="sub" href="#jobdeck">Job deck rules</a>
+  <a class="sub" href="#deckcheck">Deck check</a>
+  <a href="#punch">6. Card Punch</a>
+  <a href="#safety">7. Safety</a>
+  <a href="#trouble">8. Problem determination</a>
+  <a href="#appa">Appendix A. Menu commands</a>
+  <a href="#appb">Appendix B. Card code</a>
+  <div class="back">
+    <a href="/" target="sim390panel">» Control panel</a>
+    <a href="/printer" target="sim390printer">» Line printer</a>
+    <a href="/reader" target="sim390reader">» Card reader</a>
+    <a href="/punch" target="sim390punch">» Card punch</a>
+  </div>
+</nav>
+
+<main><div class="sheet">
+
+<div class="cover">
+  <div class="form"><span>SYSTEMS REFERENCE</span><span>FORM SP390-0001-0</span></div>
+  <h1>SIM390<br>WEB PANEL</h1>
+  <div class="subtitle">OPERATOR'S GUIDE</div>
+  <div class="bars"></div>
+  <p>For the System Control Panel, Line Printer, Card Reader and Card Punch pages, version 1.7, used with
+     MUSIC/SP 6.2 UM1 under the Sim390 1.7 emulator.</p>
+  <p>First edition (December 2026).</p>
+</div>
+
+<h2 id="preface">Preface</h2>
+<p>This guide is for the person operating MUSIC/SP under Sim390 with the web panel. It explains what every lamp, readout,
+key and button does, how to start the panel, how to run card jobs and print their output, and what to do when something
+goes wrong.</p>
+<p>No knowledge of the panel's inner workings is needed. If you're curious about those, the project's three explainer
+documents cover how the panel hooks into Sim390, how the printer page works and how the card reader works.</p>
+
+<h2 id="intro">1. Introduction</h2>
+<p>Sim390 emulates an IBM ESA/390 mainframe on a Windows PC, and MUSIC/SP is McGill University's time-sharing
+operating system that runs on it. Sim390 has a plain Windows window or two. The web panel gives it the front end a
+1970s machine room would have had, in four browser pages:</p>
+<table>
+  <tr><th>Page</th><th>Address</th><th>What it is</th></tr>
+  <tr><td>System Control Panel</td><td><code>/</code></td><td>Lamps, PSW, registers, rates, storage display, operator console and input, CPU keys, devices and sockets.</td></tr>
+  <tr><td>Line Printer</td><td><code>/printer</code></td><td>Everything MUSIC/SP prints, on green-bar paper, ready to print or save.</td></tr>
+  <tr><td>Card Reader</td><td><code>/reader</code></td><td>A deck library and editor, and LOAD READER to run a deck as a batch job.</td></tr>
+  <tr><td>Card Punch</td><td><code>/punch</code></td><td>An 029-style keypunch for punching decks a card at a time.</td></tr>
+</table>
+<p>A small Python program, the <b>helper</b> (<code>sim390panel.py</code>), runs on the Sim390 PC. It watches Sim390 from
+the outside, carries out what you ask for on the pages, and serves the pages on port 8390. It never changes Sim390 itself.</p>
+<figure><img src="/images/sim390-panel-hooks.png" alt="How the helper connects Sim390 to the browser pages">
+  <figcaption>FIGURE 1. THE HELPER BETWEEN SIM390 AND THE BROWSER</figcaption></figure>
+
+<h2 id="install">2. Installing and starting</h2>
+<h3 id="files">The files</h3>
+<p>Keep all of these together in one folder on the Sim390 PC:</p>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><code>sim390panel.py</code></td><td>The helper. Needs Python 3.8 or later, with no extra packages.</td></tr>
+  <tr><td><code>sim390panel.html</code></td><td>System Control Panel page.</td></tr>
+  <tr><td><code>Sim390_printer.html</code></td><td>Line Printer page (also found as <code>sim390printer.html</code>).</td></tr>
+  <tr><td><code>Sim390_reader.html</code></td><td>Card Reader page (also found as <code>sim390reader.html</code>).</td></tr>
+  <tr><td><code>Sim390_punch.html</code></td><td>Card Punch page (also found as <code>sim390punch.html</code>).</td></tr>
+  <tr><td><code>Sim390_guide.html</code></td><td>This guide (also found as <code>sim390guide.html</code>), with its figures in <code>images\</code>.</td></tr>
+  <tr><td><code>panel-start.bat</code>, <code>panel-stop.bat</code>, <code>panel-restart.bat</code></td><td>Start, stop or restart the helper.</td></tr>
+  <tr><td><code>card-decks\</code></td><td>Saved card decks, one 80-column card per line.</td></tr>
+  <tr><td><code>console-logs\</code></td><td>Made by the helper: one console log file per day.</td></tr>
+</table>
+
+<h3 id="start">Starting and stopping</h3>
+<p>Double-click <b>panel-start.bat</b>. It starts the helper in the background, with no window, using
+<code>--lan --allow-control</code>. Then open <code>http://localhost:8390/</code> on the Sim390 PC, or
+<code>http://&lt;sim390-pc-address&gt;:8390/</code> from another PC on your network.</p>
+<p>Sim390 and the helper can start in either order. The helper finds Sim390 by itself and reconnects if Sim390 is
+restarted. Use <b>panel-stop.bat</b> to stop the helper and <b>panel-restart.bat</b> after copying in new files.
+Stopping the helper never affects Sim390 or MUSIC/SP.</p>
+<p>To try the pages on any PC without Sim390, run <code>python sim390panel.py --demo</code>.</p>
+
+<h3 id="options">Startup options</h3>
+<table>
+  <tr><th>Option</th><th>Meaning</th></tr>
+  <tr><td><code>--lan</code></td><td>Let other PCs on your network open the panel. Without it, only the Sim390 PC can.</td></tr>
+  <tr><td><code>--port N</code></td><td>Use port <i>N</i> instead of 8390.</td></tr>
+  <tr><td><code>--allow-control</code></td><td>Enable the STOP, START and LOAD keys. They are off without it.</td></tr>
+  <tr><td><code>--ipl-device HEX</code></td><td>The device the LOAD key IPLs from. The default is <code>201</code>.</td></tr>
+  <tr><td><code>--printout PATH</code></td><td>Sim390's printer file. The default is <code>C:\MUSIC_SP\printout.txt</code>.</td></tr>
+  <tr><td><code>--passphrase-file PATH</code></td><td>Where the sign-in passphrase is kept. The default is <code>panel-passphrase.txt</code> beside the helper.</td></tr>
+  <tr><td><code>--no-input</code></td><td>A look-only panel: no operator commands and no loading the reader.</td></tr>
+  <tr><td><code>--keep-quickedit</code></td><td>Leave Windows QuickEdit on in Sim390's console (see <a href="#trouble">Chapter 8</a>).</td></tr>
+  <tr><td><code>--demo</code></td><td>Pretend to be Sim390, for trying the pages.</td></tr>
+</table>
+
+<h3 id="signin">Sign-in for other PCs</h3>
+<p>Put a passphrase of 8 or more characters, on one line, in <code>panel-passphrase.txt</code> beside the helper, then
+restart it. Any other PC then sees a sign-in page first. The Sim390 PC itself is never asked.</p>
+<ul>
+  <li>A PC stays signed in until the helper restarts.</li>
+  <li>Five wrong tries in five minutes lock that PC out for five minutes.</li>
+  <li>Without the file, <code>--lan</code> lets anyone on your network use the panel.</li>
+</ul>
+<div class="note warn"><b>NOTE.</b> The panel uses plain HTTP, which is fine on a home network you trust. Never open port
+8390 to the internet. In Windows Firewall, allow it for your local subnet only.</div>
+
+<h2 id="panel">3. System Control Panel</h2>
+<p>The main page fits a 1920 × 1080 screen. Buttons along the top open the other pages and this guide in their own tabs.</p>
+
+<h3 id="lamps">Lamps and the PSW</h3>
+<table>
+  <tr><th>Lamp</th><th>Lit when</th></tr>
+  <tr><td>POWER</td><td>Sim390 is running and the helper can see it.</td></tr>
+  <tr><td>SYSTEM</td><td>The CPU is executing instructions (the instruction count is rising).</td></tr>
+  <tr><td>WAIT</td><td>The PSW wait bit (bit 14) is on: MUSIC/SP is idle, waiting for work.</td></tr>
+  <tr><td>SUPV / PROBLEM</td><td>The CPU is in supervisor state, or problem state (bit 15).</td></tr>
+  <tr><td>DAT</td><td>Dynamic address translation is on (bit 5): addresses are virtual.</td></tr>
+  <tr><td>TN3270</td><td>Sim390's TN3270 server for remote terminals is running.</td></tr>
+  <tr><td>CHECK</td><td>Something needs attention, such as the helper losing touch with Sim390.</td></tr>
+</table>
+<p>The <b>Program Status Word</b> is shown in hex and as 64 lamps, eight to a group. <b>Up time</b> is how long Sim390
+has been running.</p>
+
+<h3 id="registers">Registers</h3>
+<p><b>DISPLAY REGS</b> asks Sim390 for the registers. The button beside it cycles through the general, control and
+floating-point registers. A value shown in blue changed since the last display.</p>
+<p>Click any <b>general register</b> to show storage at the address it holds. The storage display shows <i>real</i>
+storage. With DAT on, programs use virtual addresses, so what you see may not be what the program sees.</p>
+<div class="note"><b>NOTE.</b> Registers change millions of times a second. Each display is one moment, a snapshot.</div>
+
+<h3 id="rates">Processor rates</h3>
+<p>MIPS, host CPU %, SVCs, I/O interrupts, page faults, disk blocks read and written, and socket calls, per second.
+Sim390 is asked for its counters every 30 seconds, or now with <b>DISPLAY COUNTERS</b>. Host CPU % comes straight
+from Windows and is live. An idle MUSIC/SP runs at close to 0 MIPS.</p>
+
+<h3 id="storage">Storage display</h3>
+<p>Enter a real address in hex, choose a length, and press <b>DISPLAY</b>. <b>PSA</b> shows the Prefixed Save Area at
+address 0, and <b>AT PSW</b> shows storage at the PSW's instruction address.</p>
+
+<h3 id="console">Operator console</h3>
+<p>MUSIC/SP's console messages appear live, in green. Warnings and errors are in bright green.</p>
+<ul>
+  <li><b>Reports</b> also shows Sim390's report lines (counters, registers and tables), which are hidden by default.</li>
+  <li><b>Follow</b> keeps the newest line in view.</li>
+  <li><b>SAVE LOG</b> downloads today's console log as a text file. The helper writes every console line to
+      <code>console-logs\sim390-console-YYYY-MM-DD.log</code>, so the saved file includes lines from before you opened the page.</li>
+</ul>
+
+<h3 id="input">Operator input</h3>
+<p>Type a MUSIC/SP operator command, up to 80 characters, and press <kbd>Enter</kbd>. Examples are <code>status</code>,
+<code>who</code> and <code>batch</code>. Commands that could stop work, such as <code>stop</code>, change the button to
+<b>CONFIRM</b>. Press it again to send.</p>
+<div class="note"><b>NOTE.</b> Typing <code>stop</code> here shuts MUSIC/SP down tidily. The red <b>STOP</b> key is
+different: it stops the CPU dead, like the key on a real console.</div>
+
+<h3 id="cpukeys">STOP, START and LOAD</h3>
+<p>These keys sit under red flip-up safety covers and only work when the helper runs with <code>--allow-control</code>.
+Click a cover to lift it, then press the key. The cover drops again after 10 seconds if you don't press the key.</p>
+<table>
+  <tr><th>Key</th><th>What it does</th></tr>
+  <tr><td>STOP</td><td>Stops the CPU (Sim390's Stop CPU). The MANUAL lamp lights. MUSIC/SP is frozen, not shut down.</td></tr>
+  <tr><td>START</td><td>Starts the CPU again from where it stopped.</td></tr>
+  <tr><td>LOAD</td><td>IPLs (boots) from the IPL device, 201 unless set otherwise. It needs a second press on <b>CONFIRM</b>.</td></tr>
+</table>
+<p>The panel has no RESET, EXTERNAL INTERRUPT or EXIT key, and the helper cannot send them.</p>
+
+<h3 id="devices">Devices and sockets</h3>
+<p><b>I/O DEVICES</b> lists Sim390's subchannel table: the console, reader 00C, punch 00D (not in use), printer 00E,
+the system disk 201 and the 3270 terminals. <b>IUCV SOCKETS</b> lists MUSIC/SP's open network sockets, such as the FTP
+server on port 621. It's refreshed every 2 minutes.</p>
+
+<h2 id="printer">4. Line Printer</h2>
+<p>Sim390's virtual 1403 printer writes everything MUSIC/SP prints to <code>printout.txt</code>. The printer page follows
+that file as it grows. It splits the file into jobs at each <code>/ID</code> line and <code>END OF JOB</code>, and shows
+them as 132-column green-bar paper.</p>
+<figure><img src="/images/sim390-printer-page.png" alt="From printout.txt to green-bar paper">
+  <figcaption>FIGURE 2. FROM PRINTOUT.TXT TO THE PRINTER PAGE</figcaption></figure>
+<ul>
+  <li><b>READY</b> is lit while the helper can read the file. <b>PRINTING</b> is lit while new lines are arriving.
+      <b>FILE CHECK</b> means the file can't be found or read.</li>
+  <li>The <b>print queue</b> lists the most recent 60 jobs. Click one to go to it.</li>
+  <li><b>PRINT</b> sends a job to a real Windows printer, through the browser's Print dialog (landscape, plain paper).</li>
+  <li><b>TEAR OFF</b> saves a job as a text file.</li>
+</ul>
+<p>To print a file from MUSIC/SP, use <code>PRINTBAT <i>filename</i></code>.</p>
+<div class="note"><b>NOTE.</b> Sim390 writes no page breaks to <code>printout.txt</code>: a "1" carriage control gives one
+blank line, not a new page. The page draws a perforation every 66 lines instead.</div>
+
+<h2 id="reader">5. Card Reader</h2>
+<p>The reader page keeps a <b>deck library</b>, a folder of text files with one card per line, and an editor with an
+80-column ruler. Each card is drawn as a punched card, so you can step through the deck with the arrow buttons and see
+its holes. Drop a text file on the editor to make a deck from it.</p>
+<figure><img src="/images/sim390-card-reader.png" alt="A deck's journey from the editor to MUSIC/SP">
+  <figcaption>FIGURE 3. A DECK'S JOURNEY THROUGH THE CARD READER</figcaption></figure>
+<p><b>LOAD READER</b> saves the deck and points Sim390's reader 00C at it. MUSIC/SP reads it straight away; no IPL is
+needed. Watch the console for <code>M306</code> with your <code>/ID</code>, then look for the output on the printer page.</p>
+
+<h3 id="jobdeck">Job deck rules</h3>
+<pre>/ID MYJOB           $000000  010 500 000
+/PASSWORD=BATCHPW
+/INC REXX
+say 'Hello from the card reader!'
+/END</pre>
+<ul>
+  <li>The <b>/ID</b> card uses fixed columns: the job name starts in column 5, the userid in column 21, and the
+      limits (time, pages, lines) from column 30.</li>
+  <li><b>/PASSWORD=</b> must be the userid's <i>batch</i> password, in capitals. MUSIC/SP stores batch passwords in
+      capitals. Set one with <code>/vip on</code>, then <code>codupd change $000 batchpw(<i>xxxx</i>)</code>.</li>
+  <li><b>/END</b> must be the last card, or MUSIC/SP sits waiting for more cards.</li>
+</ul>
+
+<h3 id="deckcheck">Deck check</h3>
+<p>Before LOAD READER sends a deck, the page checks it for the mistakes that stop a job. Those are a missing or
+lower-case <code>/ID</code>, a userid in the wrong column, a missing <code>/PASSWORD=</code>, a password in small letters or still
+<code>xxxxxxxx</code>, a missing <code>/END</code>, and cards longer than 80 columns. If it finds any, a <b>DECK CHECK</b> box
+lists them. Click a line to go to that card. <b>FIX IT</b> takes you to the first problem, and <b>LOAD ANYWAY</b> sends
+the deck as it is.</p>
+
+<h2 id="punch">6. Card Punch</h2>
+<p>Before terminals, programs were punched on a keypunch, one card at a time. The punch page brings back an 029-style
+keypunch. Sim390 1.7 has no working card punch device, so this page punches cards <i>for</i> the reader rather than
+receiving output from MUSIC/SP.</p>
+<h3>Punching</h3>
+<p>Just type. The first key feeds a blank card from the hopper. Each keystroke punches one column, and the character is
+printed along the top edge, as the 029 did. The <b>COLUMN</b> readout shows where the punch is.</p>
+<table>
+  <tr><th>Key</th><th>Keyboard</th><th>What it does</th></tr>
+  <tr><td>FEED</td><td><kbd>F1</kbd></td><td>Feeds a blank card into the punch station.</td></tr>
+  <tr><td>REL</td><td><kbd>Enter</kbd></td><td>Releases the card to the stacker. With AUTO FEED on, a new card feeds in.</td></tr>
+  <tr><td>DUP</td><td><kbd>F2</kbd></td><td>Copies the previous card into this one, from the current column up to the next drum stop.</td></tr>
+  <tr><td>SKIP</td><td><kbd>Tab</kbd></td><td>Skips to the next program drum stop.</td></tr>
+  <tr><td>BKSP</td><td><kbd>Backspace</kbd></td><td>Backs up one column so you can punch it again. A real 029 couldn't un-punch a hole; this one is kinder.</td></tr>
+  <tr><td>CLEAR</td><td><kbd>Esc</kbd></td><td>Clears the punch station. A spoiled card goes into the waste bin.</td></tr>
+</table>
+<h3>Program drum and switches</h3>
+<p>The <b>program drum</b> sets the tab stops. The MUSIC/SP setting stops at columns 5, 21 and 30, which suit
+<code>/ID</code> cards. There are also settings for Assembler, FORTRAN and COBOL, or your own. Stops are marked with
+small triangles along the bottom of the card.</p>
+<ul>
+  <li><b>AUTO FEED</b> feeds a new card each time one is released.</li>
+  <li><b>CAPITALS ONLY</b> punches capitals, as the 029 did. Turn it off to punch small letters, for example in REXX strings.</li>
+  <li><b>SOUND</b> turns the punch clatter on or off.</li>
+</ul>
+<h3>The stacker and sending to the reader</h3>
+<p>Punched cards collect in the stacker, listed at the bottom of the page. Click a card to punch it again; DUP then
+copies the old card, so you only retype what changed. <b>WASTE LAST CARD</b> throws the last card away, and
+<b>OPEN DECK…</b> puts a deck from the library into the stacker so you can add to it.</p>
+<p>Give the deck a name and press <b>SEND TO READER</b>. It's saved in the card reader's library, ready to check and
+load on the Reader page. The stacker is kept in your browser, so closing the tab doesn't lose your work.</p>
+
+<h2 id="safety">7. Safety</h2>
+<ul>
+  <li>The helper can only send a fixed list of Sim390 menu commands. <b>System Reset, External Interrupt and Exit are
+      not in the program at all.</b></li>
+  <li>STOP, START and LOAD need <code>--allow-control</code>, sit under safety covers, and LOAD needs CONFIRM.</li>
+  <li>Operator commands that could stop work need CONFIRM.</li>
+  <li><code>printout.txt</code> and the console are only ever read.</li>
+  <li>Other PCs can be made to sign in, and requests from other web sites are refused.</li>
+</ul>
+
+<h2 id="trouble">8. Problem determination</h2>
+<table>
+  <tr><th>Symptom</th><th>Cause and action</th></tr>
+  <tr><td>MUSIC/SP stops responding; Sim390's console window title starts with "Select".</td>
+      <td>A click in Sim390's console window started a Windows text selection (QuickEdit), which freezes console output.
+      Press <kbd>Esc</kbd> in that window. The helper normally turns QuickEdit off to prevent this.</td></tr>
+  <tr><td>Pages say "Helper not answering".</td>
+      <td>The helper isn't running. Run <b>panel-start.bat</b>. From another PC, check the helper was started with
+      <code>--lan</code> and that Windows Firewall allows TCP 8390 from your network.</td></tr>
+  <tr><td>A loaded deck never runs.</td>
+      <td>Usually a missing <code>/END</code> or <code>/PASSWORD=</code>. Use the deck check. Check that batch is on with
+      the operator command <code>batch</code>.</td></tr>
+  <tr><td>The job prints "incorrect password".</td>
+      <td>The batch password on the <code>/PASSWORD=</code> card must be in capitals.</td></tr>
+  <tr><td>Printed output loses its first character on each line.</td>
+      <td>PRINTBAT is treating column 1 as carriage control. Use the UM1 PRINTBAT, which defaults to <code>nocc</code>.</td></tr>
+  <tr><td>FILE CHECK lamp on the printer page.</td>
+      <td><code>printout.txt</code> isn't where the helper expects it. Start the helper with <code>--printout PATH</code>.</td></tr>
+  <tr><td>The STOP, START and LOAD covers won't lift.</td>
+      <td>The helper was started without <code>--allow-control</code>.</td></tr>
+  <tr><td>Another PC gets the sign-in page and the passphrase is lost.</td>
+      <td>Open <code>panel-passphrase.txt</code> on the Sim390 PC, or replace it and restart the helper.</td></tr>
+  <tr><td>The MANUAL lamp is lit and nothing happens.</td>
+      <td>The CPU is stopped. Lift the START cover and press START.</td></tr>
+</table>
+
+<h2 id="appa">Appendix A. Sim390 menu commands used</h2>
+<p>The helper sends these Control-window menu command numbers, exactly as a mouse click on the menu would.</p>
+<table>
+  <tr><th>Number</th><th>Menu item</th><th>Used by</th></tr>
+  <tr><td>40001</td><td>File &gt; Reader file…</td><td>LOAD READER (dialog filled in and checked)</td></tr>
+  <tr><td>40005 / 40006</td><td>Start CPU / Stop CPU</td><td>START / STOP keys (with <code>--allow-control</code>)</td></tr>
+  <tr><td>40009</td><td>IPL…</td><td>LOAD key (with <code>--allow-control</code>)</td></tr>
+  <tr><td>40011</td><td>CPU &gt; Display &gt; Counters</td><td>Processor rates</td></tr>
+  <tr><td>40012</td><td>CPU &gt; Display &gt; Registers</td><td>Registers, PSW</td></tr>
+  <tr><td>40013</td><td>CPU &gt; Display &gt; Memory…</td><td>Storage display</td></tr>
+  <tr><td>40015</td><td>Console &gt; Enter console input…</td><td>Operator input</td></tr>
+  <tr><td>40023</td><td>CPU &gt; Display &gt; Debug info</td><td>Reports</td></tr>
+  <tr><td>40026 / 40027 / 40028</td><td>Subchannel table / IUCV sockets / Extra sockets</td><td>Devices and sockets</td></tr>
+</table>
+<p><b>Never sent:</b> 40004 Exit, 40007 and 40008 Reset, 40010 External Interrupt.</p>
+
+<h2 id="appb">Appendix B. Card code</h2>
+<p>The reader and punch pages draw holes using the 029 keypunch's code for EBCDIC. Rows are numbered 12, 11, 0 and 1 to 9,
+from the top of the card.</p>
+<table>
+  <tr><th>Characters</th><th>Punches</th></tr>
+  <tr><td>0 – 9</td><td>One punch in that row</td></tr>
+  <tr><td>A – I</td><td>12 + 1 to 9</td></tr>
+  <tr><td>J – R</td><td>11 + 1 to 9</td></tr>
+  <tr><td>S – Z</td><td>0 + 2 to 9</td></tr>
+  <tr><td>&amp; &nbsp; - &nbsp; /</td><td>12 &nbsp;·&nbsp; 11 &nbsp;·&nbsp; 0 + 1</td></tr>
+  <tr><td>¢ . &lt; ( + |</td><td>12 + 8 + 2 to 7</td></tr>
+  <tr><td>! $ * ) ; ¬</td><td>11 + 8 + 2 to 7</td></tr>
+  <tr><td>, % _ &gt; ?</td><td>0 + 8 + 3 to 7</td></tr>
+  <tr><td>: # @ ' = "</td><td>8 + 2 to 7</td></tr>
+  <tr><td>a – i, j – r, s – z</td><td>12 + 0, 12 + 11 and 11 + 0, plus the digit (not on a real 029 keyboard)</td></tr>
+</table>
+
+<div class="footer">
+  MUSIC/SP is the work of McGill University. Sim390 and the MUSIC/SP demonstration release were made available by the late
+  Dave Edwards for non-commercial use. Web panel by Dave (ErnieTech), github.com/ErnieTech101. MUSIC/SP 6.2 UM1 and this
+  panel are an independent, personal, non-commercial project, not affiliated with or endorsed by McGill University.
+</div>
+
+</div></main>
+</body>
+</html>

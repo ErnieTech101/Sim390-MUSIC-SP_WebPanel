@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim390 Card Reader</title>
+<style>
+  :root {
+    --frame: #23272b; --panel: #5d7185; --panel-dk: #4a5b6c; --inset: #1b1f23;
+    --cream: #efe6cf; --lamp-off: #33373b; --lamp-on: #f7f9fb; --lamp-glow: rgba(235,242,255,.6);
+    --white: #f4f6f8; --card: #f2e3b8; --card-ink: #5a4a2a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #121416; color: var(--cream); overflow: hidden;
+    font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .04em; }
+  .cabinet { height: 100vh; padding: 10px; background: var(--frame); display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: linear-gradient(#64798e, var(--panel) 40%, var(--panel-dk)); border-radius: 3px; padding: 10px 14px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25); }
+  .title { display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 2px solid var(--cream); padding-bottom: 4px; margin-bottom: 8px; }
+  .title h1 { margin: 0; font-size: 20px; letter-spacing: .28em; font-weight: 700; }
+  .model { font-size: 11px; letter-spacing: .22em; opacity: .85; }
+  .titleright { display: flex; align-items: center; gap: 12px; }
+  .label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+  .note { font-size: 10px; letter-spacing: .12em; opacity: .75; margin-top: 6px; }
+  .toprow { display: flex; align-items: center; gap: 34px; }
+  .lamps { display: flex; gap: 18px; align-items: flex-end; }
+  .lampbox { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 64px; }
+  .lamp { width: 34px; height: 22px; border-radius: 3px; background: var(--lamp-off);
+    border: 2px solid #15181b; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); transition: background .25s, box-shadow .25s; }
+  .lamp.on { background: radial-gradient(ellipse at 50% 45%, #fff 0%, var(--lamp-on) 45%, #c9d0d8 85%, #9aa3ad 100%);
+    box-shadow: 0 0 10px var(--lamp-glow), inset 0 -2px 2px rgba(0,0,0,.2); }
+  .lamp.red.on { background: radial-gradient(circle at 50% 40%, #ffd0c0, #ff5a3c 60%, #b02a10); box-shadow: 0 0 10px rgba(255,90,60,.6); }
+  .readout { font: 600 17px/1 "Courier New", Courier, monospace; color: var(--white); background: var(--inset);
+    padding: 5px 8px; border-radius: 2px; letter-spacing: .08em; text-shadow: 0 0 6px rgba(255,255,255,.35); white-space: nowrap; }
+  .loaded { flex: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .msg { font: 12px "Courier New", monospace; color: #b4ff8c; min-height: 1em; }
+  .msg.bad { color: #ff9a85; }
+
+  button.push, a.push { font: 700 10px/1.2 Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: #fff; text-decoration: none; background: linear-gradient(#3a6fc4, #1d4a96); border: 2px solid #15181b;
+    border-radius: 3px; padding: 6px 10px; cursor: pointer; box-shadow: 0 3px 0 #15181b; }
+  button.push:active, a.push:active { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  button.push:disabled { filter: saturate(.5) brightness(.75); cursor: default; }
+  button.push.load { background: linear-gradient(#eef1f4, #b9c1ca); color: #15181b; }
+
+  .main { flex: 1 1 auto; min-height: 0; display: grid; gap: 10px; grid-template-columns: 400px minmax(0, 1fr); }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .right { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .btns { display: flex; gap: 6px; align-items: center; }
+
+  .library { flex: 1 1 auto; min-height: 0; overflow: auto; background: var(--inset); border-radius: 3px; padding: 4px; }
+  table { width: 100%; border-collapse: collapse; font: 12px/1.3 "Courier New", monospace; }
+  th { text-align: left; font: 10px Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--cream); padding: 4px 6px; border-bottom: 1px solid rgba(239,230,207,.5); position: sticky; top: 0; background: var(--inset); }
+  td { padding: 5px 6px; color: var(--white); border-bottom: 1px solid rgba(255,255,255,.07); white-space: nowrap; }
+  tr.deck { cursor: pointer; }
+  tr.deck:hover td { background: rgba(58,111,196,.25); }
+  tr.deck.sel td { background: rgba(58,111,196,.45); }
+  td.num { text-align: right; }
+  td .tag { font: 700 9px Helvetica, Arial, sans-serif; letter-spacing: .14em; color: #b4ff8c; }
+
+  /* the punched card */
+  .cardview { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .cardnav { display: flex; align-items: center; gap: 10px; }
+  svg.card { width: 100%; max-width: 1180px; height: auto; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.55)); }
+
+  /* deck editor */
+  .editor { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: #050a06; border-radius: 4px;
+    box-shadow: inset 0 0 30px rgba(0,0,0,.9); }
+  .ruler, textarea { font: 13px/1.4 "Courier New", Courier, monospace; letter-spacing: 0; }
+  .ruler { color: #2f8a43; padding: 6px 12px 2px 52px; white-space: pre; border-bottom: 1px solid #143a1e; }
+  .edwrap { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+  .gutter { width: 40px; padding: 6px 4px 6px 0; text-align: right; color: #2f8a43; font: 13px/1.4 "Courier New", monospace;
+    overflow: hidden; white-space: pre; user-select: none; }
+  textarea { flex: 1; background: transparent; color: #5cff7a; border: 0; outline: 0; resize: none; padding: 6px 12px;
+    text-shadow: 0 0 4px rgba(92,255,122,.45); white-space: pre; overflow: auto; caret-color: #b4ff8c;
+    background-image: linear-gradient(to right, transparent calc(80ch + 12px), rgba(255,90,60,.35) calc(80ch + 12px),
+                      rgba(255,90,60,.35) calc(80ch + 13px), transparent calc(80ch + 13px)); background-attachment: local; }
+  input.name { font: 13px "Courier New", monospace; background: var(--inset); color: var(--white); border: 1px solid #15181b;
+    padding: 5px 8px; width: 260px; }
+  .drop { outline: 3px dashed #b4ff8c; outline-offset: -6px; }
+
+  /* deck check (v1.7) */
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 10; }
+  .shade.show { display: flex; }
+  .checkbox { width: 640px; max-width: 92vw; background: linear-gradient(#64798e, var(--panel) 40%, var(--panel-dk));
+    border: 2px solid #15181b; border-radius: 4px; padding: 14px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.7); }
+  .checkbox h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .24em; display: flex; align-items: center; gap: 12px;
+    border-bottom: 2px solid var(--cream); padding-bottom: 6px; }
+  .checkbox ul { margin: 0; padding: 0; list-style: none; background: var(--inset); border-radius: 3px; max-height: 50vh; overflow: auto; }
+  .checkbox li { font: 13px/1.4 "Courier New", monospace; color: var(--white); padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,.07);
+    cursor: pointer; }
+  .checkbox li:hover { background: rgba(58,111,196,.3); }
+  .checkbox li b { color: #ff9a85; font-family: Helvetica, Arial, sans-serif; font-size: 10px; letter-spacing: .14em; margin-right: 8px; }
+  .checkbox li b.warn { color: #ffd27a; }
+  .checkbox .btns { justify-content: flex-end; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="cabinet">
+
+  <div class="panel">
+    <div class="title">
+      <h1>SIM390 CARD READER</h1>
+      <span class="titleright"><span class="model">READER 00C · 80 COLUMNS · MUSIC/SP 6.2 UM1</span>
+        <a class="push" href="/punch" target="sim390punch">Punch</a>
+        <a class="push" href="/printer" target="sim390printer">Printer</a>
+        <a class="push" href="/" target="sim390panel">Control panel</a>
+        <a class="push" href="/guide#reader" target="sim390guide" title="Operator's Guide (opens in a new tab)">Guide</a></span>
+    </div>
+    <div class="toprow">
+      <div class="lamps">
+        <div class="lampbox"><div class="lamp" id="L-ready"></div><span class="label">Ready</span></div>
+        <div class="lampbox"><div class="lamp" id="L-loaded"></div><span class="label">Deck loaded</span></div>
+        <div class="lampbox"><div class="lamp red" id="L-check"></div><span class="label">Reader check</span></div>
+      </div>
+      <div class="loaded">
+        <span class="label">In the hopper</span>
+        <span class="readout" id="hopper">— empty —</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel col">
+      <div class="head"><span class="label">Deck library</span>
+        <div class="btns"><button class="push" id="newdeck">New deck</button></div></div>
+      <div class="library" id="library">
+        <table><thead><tr><th>Deck</th><th class="num">Cards</th><th>Changed</th><th></th></tr></thead>
+          <tbody id="decks"></tbody></table>
+      </div>
+      <div class="note" id="folder">Decks are text files, one card per line, in the helper's card-decks folder.
+        Drop a .txt file on the editor to add one.</div>
+    </div>
+
+    <div class="right">
+      <div class="panel cardview">
+        <div class="head" style="width:100%"><span class="label" id="cardlabel">Card 1 of 1</span>
+          <div class="cardnav">
+            <button class="push" id="first" title="First card">|&lt;</button>
+            <button class="push" id="prev" title="Previous card">&lt;</button>
+            <button class="push" id="next" title="Next card">&gt;</button>
+            <button class="push" id="last" title="Last card">&gt;|</button>
+          </div></div>
+        <svg class="card" id="card" viewBox="0 0 1180 520" role="img" aria-label="Punched card"></svg>
+      </div>
+
+      <div class="panel col">
+        <div class="head">
+          <div class="btns"><span class="label">Deck</span>
+            <input class="name" id="name" spellcheck="false" placeholder="DECK.NAME">
+            <span class="label" id="count">0 cards</span></div>
+          <div class="btns">
+            <button class="push" id="save">Save deck</button>
+            <button class="push load" id="load" title="Save, then put this deck in reader 00C">Load reader</button>
+          </div>
+        </div>
+        <div class="editor" id="editor">
+          <div class="ruler" id="ruler"></div>
+          <div class="edwrap"><div class="gutter" id="gutter"></div>
+            <textarea id="text" spellcheck="false" wrap="off"></textarea></div>
+        </div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="shade" id="shade">
+  <div class="checkbox" role="dialog" aria-labelledby="chkhead">
+    <h2 id="chkhead"><span class="lamp red on"></span>DECK CHECK</h2>
+    <div class="note" style="margin:0 0 8px">MUSIC/SP may not run this deck as it stands. Click a line to go to that card.</div>
+    <ul id="problems"></ul>
+    <div class="btns">
+      <button class="push" id="fixit">Fix it</button>
+      <button class="push load" id="loadanyway">Load anyway</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// v1.6: if the helper asks for the passphrase, go to its sign-in page.
+(() => { const f = window.fetch.bind(window);
+  window.fetch = async (...a) => { const r = await f(...a);
+    if (r.status === 401) location.href = "/login"; return r; }; })();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+let decks = [], current = "", cardNo = 0, dirty = false;
+
+/* ---- Hollerith card code (IBM 029 / EBCDIC). Rows: 12, 11, 0-9 ---- */
+const ROWS = ["12", "11", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const HOL = {" ": [], "&": ["12"], "-": ["11"], "/": ["0", "1"],
+  "¢": ["12","8","2"], ".": ["12","8","3"], "<": ["12","8","4"], "(": ["12","8","5"], "+": ["12","8","6"], "|": ["12","8","7"],
+  "!": ["11","8","2"], "$": ["11","8","3"], "*": ["11","8","4"], ")": ["11","8","5"], ";": ["11","8","6"], "¬": ["11","8","7"],
+  ",": ["0","8","3"], "%": ["0","8","4"], "_": ["0","8","5"], ">": ["0","8","6"], "?": ["0","8","7"],
+  ":": ["8","2"], "#": ["8","3"], "@": ["8","4"], "'": ["8","5"], "=": ["8","6"], "\"": ["8","7"]};
+for (let d = 0; d <= 9; d++) HOL[String(d)] = [String(d)];
+"ABCDEFGHI".split("").forEach((c, i) => HOL[c] = ["12", String(i + 1)]);
+"JKLMNOPQR".split("").forEach((c, i) => HOL[c] = ["11", String(i + 1)]);
+"STUVWXYZ".split("").forEach((c, i) => HOL[c] = ["0", String(i + 2)]);
+"abcdefghi".split("").forEach((c, i) => HOL[c] = ["12", "0", String(i + 1)]);
+"jklmnopqr".split("").forEach((c, i) => HOL[c] = ["12", "11", String(i + 1)]);
+"stuvwxyz".split("").forEach((c, i) => HOL[c] = ["11", "0", String(i + 2)]);
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+function drawCard(line, no, total) {
+  const W = 1180, H = 520, x0 = 30, cw = 14.0, top = 62, rh = 36;
+  const colX = c => x0 + c * cw;
+  let g = `<path d="M24 0 H${W} V${H} H0 V24 Z" fill="#f2e3b8" stroke="#b9a676" stroke-width="2"/>`;
+  // printed digits in rows 0-9 and column numbers
+  for (let r = 2; r < 12; r++) {
+    const y = top + r * rh + 22;
+    let t = "";
+    for (let c = 0; c < 80; c++) t += ROWS[r];
+    g += `<text x="${colX(0) + 3}" y="${y}" font-family="Courier New,monospace" font-size="17.3" fill="#8b7a50"
+          textLength="${cw * 80 - 6}" lengthAdjust="spacing">${t}</text>`;
+    if (r === 2 || r === 11) {
+      let n = ""; for (let c = 1; c <= 80; c++) n += (c % 10) ? " " : String(c / 10 % 10);
+    }
+  }
+  for (let c = 0; c < 80; c += 1) {
+    if ((c + 1) % 10 === 0 || c === 0)
+      g += `<text x="${colX(c) + cw / 2}" y="${top + 2 * rh + 34}" font-family="Helvetica,Arial" font-size="7" fill="#8b7a50" text-anchor="middle">${c + 1}</text>`;
+  }
+  g += `<text x="${W - 30}" y="${H - 10}" font-family="Helvetica,Arial" font-size="11" fill="#8b7a50" text-anchor="end" letter-spacing="3">SIM390 · MUSIC/SP 6.2 UM1 · CARD ${no} OF ${total}</text>`;
+  // interpreted characters along the top edge
+  const s = (line || "").slice(0, 80);
+  g += `<text x="${colX(0) + 3}" y="34" font-family="Courier New,monospace" font-size="17.3" font-weight="700" fill="#2c2418"
+        textLength="${cw * 80 - 6}" lengthAdjust="spacing" xml:space="preserve">${esc(s.padEnd(80, " "))}</text>`;
+  // punches
+  for (let c = 0; c < s.length; c++) {
+    const rows = HOL[s[c]] || HOL[s[c].toUpperCase()] || ["12", "11", "0", "8", "1"];
+    for (const r of rows) {
+      const ri = ROWS.indexOf(r);
+      g += `<rect x="${colX(c) + 3}" y="${top + ri * rh + 6}" width="${cw - 6}" height="${rh - 12}" rx="1" fill="#1a1d20"/>`;
+    }
+  }
+  $("card").innerHTML = g;
+  $("cardlabel").textContent = `Card ${no} of ${total}  ·  "${s.trimEnd() || "(blank card)"}"`.slice(0, 120);
+}
+
+function cards() { const t = $("text").value.replace(/\n+$/, ""); return t ? t.split("\n") : []; }
+
+function refreshEditor() {
+  const cs = cards();
+  $("count").textContent = cs.length + (cs.length === 1 ? " card" : " cards");
+  const long = cs.findIndex(c => c.length > 80);
+  if (long >= 0) setMsg(`Card ${long + 1} is longer than 80 columns. A card holds 80.`, true);
+  else if ($("msg").classList.contains("bad") && /longer than 80/.test($("msg").textContent)) setMsg("");
+  const lines = $("text").value.split("\n").length;
+  let g = ""; for (let i = 1; i <= lines; i++) g += i + "\n";
+  $("gutter").textContent = g;
+  cardNo = Math.min(cardNo, Math.max(0, cs.length - 1));
+  drawCard(cs[cardNo] || "", cs.length ? cardNo + 1 : 0, cs.length);
+}
+
+function caretCard() {
+  const t = $("text"); cardNo = t.value.slice(0, t.selectionStart).split("\n").length - 1; refreshEditor();
+}
+
+function setMsg(t, bad) { $("msg").textContent = t; $("msg").classList.toggle("bad", !!bad); }
+
+(function ruler() {
+  let a = "", b = "";
+  for (let c = 1; c <= 80; c++) { a += c % 10 ? (c % 5 ? "." : "+") : String(c / 10 % 10); }
+  $("ruler").textContent = a;
+})();
+
+$("text").addEventListener("input", () => { dirty = true; caretCard(); });
+$("text").addEventListener("click", caretCard);
+$("text").addEventListener("keyup", caretCard);
+$("text").addEventListener("scroll", () => { $("gutter").scrollTop = $("text").scrollTop; });
+const go = n => { const cs = cards(); cardNo = Math.max(0, Math.min(cs.length - 1, n)); refreshEditor(); };
+$("first").onclick = () => go(0); $("prev").onclick = () => go(cardNo - 1);
+$("next").onclick = () => go(cardNo + 1); $("last").onclick = () => go(1e9);
+
+async function loadLibrary() {
+  try {
+    const r = await (await fetch("/api/reader")).json();
+    decks = r.decks;
+    $("decks").innerHTML = decks.map(d =>
+      `<tr class="deck${d.name === current ? " sel" : ""}" data-name="${esc(d.name)}"><td>${esc(d.name.replace(/\.txt$/i, ""))}` +
+      (d.name === r.loaded ? ` <span class="tag">IN READER</span>` : "") +
+      `</td><td class="num">${d.cards}</td><td>${esc(d.changed)}</td><td></td></tr>`).join("");
+    $("hopper").textContent = r.loaded ? `${r.loaded.replace(/\.txt$/i, "")}  ·  loaded ${r.loaded_at}` : "— empty —";
+    $("L-ready").classList.add("on");
+    $("L-loaded").classList.toggle("on", !!r.loaded);
+    $("L-check").classList.toggle("on", !!r.error);
+    if (r.error) setMsg("Reader: " + r.error, true);
+    $("load").disabled = !r.allowed;
+    if (!r.allowed) $("load").title = "Turned off (--no-input)";
+    $("folder").textContent = "Decks are text files, one card per line, in " + r.folder + ". Drop a .txt file on the editor to add one.";
+    return r;
+  } catch (e) {
+    $("L-ready").classList.remove("on"); $("L-check").classList.add("on");
+    setMsg("Helper not answering. Is sim390panel.py running?", true);
+  }
+}
+
+async function openDeck(name) {
+  if (dirty && !window.confirm("Discard changes to " + ($("name").value || "this deck") + "?")) return;
+  const r = await (await fetch("/api/reader/deck/" + encodeURIComponent(name))).json();
+  if (r.error) return setMsg(r.error, true);
+  current = r.name; $("name").value = r.name.replace(/\.txt$/i, "");
+  $("text").value = r.text.replace(/\r\n/g, "\n"); dirty = false; cardNo = 0;
+  refreshEditor(); setMsg(""); loadLibrary();
+}
+
+$("decks").addEventListener("click", e => { const tr = e.target.closest("tr.deck"); if (tr) openDeck(tr.dataset.name); });
+$("newdeck").onclick = () => {
+  if (dirty && !window.confirm("Discard changes?")) return;
+  current = ""; $("name").value = ""; $("text").value = ""; dirty = false; cardNo = 0; refreshEditor();
+  $("name").focus(); loadLibrary();
+};
+
+async function save() {
+  const r = await (await fetch("/api/reader/save", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name: $("name").value, text: $("text").value})})).json();
+  if (!r.ok) { setMsg(r.error, true); return null; }
+  current = r.name; dirty = false; setMsg("Saved " + r.name + "."); await loadLibrary(); return r.name;
+}
+$("save").onclick = save;
+/* ---- Deck check (v1.7): the mistakes that stop a MUSIC/SP card job ---- */
+function checkDeck(cs) {
+  const out = [], add = (card, text, warn) => out.push({card, text, warn: !!warn});
+  const real = cs.map((c, i) => ({c, i})).filter(x => x.c.trim());
+  if (!real.length) { add(0, "The deck is empty."); return out; }
+  cs.forEach((c, i) => { if (c.length > 80) add(i, `Card ${i + 1} is ${c.length} columns long. A card holds 80.`); });
+  const first = real.find(x => !/^\/END\s*$/i.test(x.c));
+  if (!first || !/^\/ID\b/i.test(first.c))
+    add(first ? first.i : 0, "The first card of a job must be the /ID card.");
+  const ids = real.filter(x => /^\/ID\b/i.test(x.c));
+  ids.forEach((x, n) => {
+    const c = x.c, no = x.i + 1;
+    if (!/^\/ID /.test(c)) add(x.i, `Card ${no}: write /ID in capitals, followed by a space.`);
+    if (!c.slice(4, 12).trim()) add(x.i, `Card ${no}: the job name goes in columns 5 to 12.`, true);
+    if (!c.slice(20, 28).trim())
+      add(x.i, `Card ${no}: the userid must start in column 21 (it's ${c.trim().split(/\s+/)[2] ? "in the wrong column" : "missing"}).`);
+    else if (c[19] && c[19] !== " ") add(x.i, `Card ${no}: column 20 should be blank, so the userid starts in column 21.`);
+    const end = n + 1 < ids.length ? ids[n + 1].i : cs.length;
+    const pw = real.find(y => y.i > x.i && y.i < end && /^\/PASSWORD/i.test(y.c));
+    if (!pw) add(x.i, `Job on card ${no} has no /PASSWORD= card. It needs the userid's batch password.`);
+    else {
+      const v = (pw.c.split("=")[1] || "").trim();
+      if (!/^\/PASSWORD=/.test(pw.c)) add(pw.i, `Card ${pw.i + 1}: write it as /PASSWORD=, in capitals, with no spaces.`);
+      if (!v) add(pw.i, `Card ${pw.i + 1}: the password after /PASSWORD= is missing.`);
+      else if (/^x+$/i.test(v)) add(pw.i, `Card ${pw.i + 1}: the password is still the xxxxxxxx placeholder.`);
+      else if (v !== v.toUpperCase()) add(pw.i, `Card ${pw.i + 1}: the password has small letters. MUSIC/SP stores batch passwords in capitals.`);
+    }
+  });
+  const last = real[real.length - 1];
+  if (!/^\/END\s*$/i.test(last.c)) add(last.i, "The last card must be /END, or MUSIC/SP waits for more cards.");
+  return out;
+}
+
+let checkResolve = null;
+function showCheck(problems) {
+  $("problems").innerHTML = problems.map(p =>
+    `<li data-card="${p.card}"><b class="${p.warn ? "warn" : ""}">${p.warn ? "NOTE" : "CHECK"}</b>${esc(p.text)}</li>`).join("");
+  $("shade").classList.add("show"); $("fixit").focus();
+  return new Promise(res => checkResolve = res);
+}
+function closeCheck(go) { $("shade").classList.remove("show"); if (checkResolve) checkResolve(go); checkResolve = null; }
+function gotoCard(n) {
+  const t = $("text"), lines = t.value.split("\n");
+  const at = lines.slice(0, n).reduce((a, l) => a + l.length + 1, 0);
+  t.focus(); t.setSelectionRange(at, at + (lines[n] || "").length);
+  t.scrollTop = Math.max(0, n * 18.2 - t.clientHeight / 2); caretCard();
+}
+$("problems").addEventListener("click", e => {
+  const li = e.target.closest("li"); if (!li) return; closeCheck(false); gotoCard(+li.dataset.card); });
+$("fixit").onclick = () => { const li = $("problems").querySelector("li"); closeCheck(false); if (li) gotoCard(+li.dataset.card); };
+$("loadanyway").onclick = () => closeCheck(true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("shade").classList.contains("show")) closeCheck(false); });
+
+$("load").onclick = async () => {
+  const problems = checkDeck(cards());
+  if (problems.length && !(await showCheck(problems))) { setMsg("Not loaded. Fix the deck, then press Load reader again.", true); return; }
+  const name = await save(); if (!name) return;
+  const r = await (await fetch("/api/reader/load", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name})})).json();
+  setMsg(r.ok ? `Loading ${name} into reader 00C…` : r.error, !r.ok);
+  if (r.ok) setTimeout(async () => {
+    const st = await loadLibrary();
+    if (st && st.loaded === name && !st.error)
+      setMsg(`${name} is in reader 00C. Watch the console for M306 /ID, then the printer page.`);
+  }, 2500);
+};
+
+// drop a text file on the editor to make a deck of it
+const ed = $("editor");
+ed.addEventListener("dragover", e => { e.preventDefault(); ed.classList.add("drop"); });
+ed.addEventListener("dragleave", () => ed.classList.remove("drop"));
+ed.addEventListener("drop", async e => {
+  e.preventDefault(); ed.classList.remove("drop");
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  if (f.size > 500000) return setMsg("That file is too big for a deck.", true);
+  $("text").value = (await f.text()).replace(/\r\n?/g, "\n");
+  $("name").value = f.name.replace(/\.[^.]*$/, "").replace(/[^A-Za-z0-9_.-]/g, "_").slice(0, 40);
+  current = ""; dirty = true; cardNo = 0; refreshEditor();
+  setMsg("Dropped " + f.name + ". Press Save deck to keep it.");
+});
+
+refreshEditor();
+loadLibrary().then(r => { if (r && r.decks.length) openDeck(r.decks[0].name); });
+setInterval(loadLibrary, 5000);
+</script>
+</body>
+</html>

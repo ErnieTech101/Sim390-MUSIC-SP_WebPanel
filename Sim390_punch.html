@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim390 Card Punch</title>
+<style>
+  :root {
+    --frame: #23272b; --panel: #5d7185; --panel-dk: #4a5b6c; --inset: #1b1f23;
+    --cream: #efe6cf; --lamp-off: #33373b; --lamp-on: #f7f9fb; --lamp-glow: rgba(235,242,255,.6);
+    --white: #f4f6f8;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #121416; color: var(--cream); overflow: hidden;
+    font: 13px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: .04em; }
+  .cabinet { height: 100vh; padding: 10px; background: var(--frame); display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: linear-gradient(#64798e, var(--panel) 40%, var(--panel-dk)); border-radius: 3px; padding: 10px 14px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.25); }
+  .title { display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 2px solid var(--cream); padding-bottom: 4px; margin-bottom: 8px; }
+  .title h1 { margin: 0; font-size: 20px; letter-spacing: .28em; font-weight: 700; }
+  .model { font-size: 11px; letter-spacing: .22em; opacity: .85; }
+  .titleright { display: flex; align-items: center; gap: 12px; }
+  .label { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+  .note { font-size: 10px; letter-spacing: .12em; opacity: .75; }
+  .toprow { display: flex; align-items: center; gap: 30px; }
+  .lamps { display: flex; gap: 18px; align-items: flex-end; }
+  .lampbox { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 60px; }
+  .lamp { width: 34px; height: 22px; border-radius: 3px; background: var(--lamp-off);
+    border: 2px solid #15181b; box-shadow: inset 0 2px 3px rgba(0,0,0,.6); transition: background .2s, box-shadow .2s; }
+  .lamp.on { background: radial-gradient(ellipse at 50% 45%, #fff 0%, var(--lamp-on) 45%, #c9d0d8 85%, #9aa3ad 100%);
+    box-shadow: 0 0 10px var(--lamp-glow), inset 0 -2px 2px rgba(0,0,0,.2); }
+  .lamp.red.on { background: radial-gradient(circle at 50% 40%, #ffd0c0, #ff5a3c 60%, #b02a10); box-shadow: 0 0 10px rgba(255,90,60,.6); }
+  .readbox { display: flex; flex-direction: column; gap: 4px; }
+  .readout { font: 600 17px/1 "Courier New", Courier, monospace; color: var(--white); background: var(--inset);
+    padding: 5px 8px; border-radius: 2px; letter-spacing: .08em; text-shadow: 0 0 6px rgba(255,255,255,.35); white-space: nowrap; }
+  .readout.big { font-size: 26px; padding: 6px 12px; min-width: 70px; text-align: center; }
+  select.field, input.field { font: 13px "Courier New", monospace; background: var(--inset); color: var(--white);
+    border: 1px solid #15181b; padding: 5px 8px; }
+  .switches { display: flex; gap: 16px; margin-left: auto; }
+  .switch { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+  .toggle { width: 22px; height: 34px; border-radius: 4px; background: #15181b; position: relative; border: 2px solid #0d0f11; }
+  .toggle::after { content: ""; position: absolute; left: 2px; right: 2px; height: 14px; border-radius: 2px;
+    background: linear-gradient(#f4f6f8, #b9c1ca); top: 14px; transition: top .12s; }
+  .switch.on .toggle::after { top: 2px; }
+
+  button.push, a.push { font: 700 10px/1.2 Helvetica, Arial, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+    color: #fff; text-decoration: none; background: linear-gradient(#3a6fc4, #1d4a96); border: 2px solid #15181b;
+    border-radius: 3px; padding: 6px 10px; cursor: pointer; box-shadow: 0 3px 0 #15181b; white-space: nowrap; }
+  button.push:active, a.push:active, button.push.hit { transform: translateY(2px); box-shadow: 0 1px 0 #15181b; }
+  button.push:disabled { filter: saturate(.5) brightness(.75); cursor: default; }
+  button.push.load { background: linear-gradient(#eef1f4, #b9c1ca); color: #15181b; }
+  button.push.red { background: linear-gradient(#c4513a, #8e2a17); }
+  button.fkey { font: 700 11px/1.1 Helvetica, Arial, sans-serif; letter-spacing: .12em; min-width: 74px; padding: 10px 8px 8px;
+    color: #15181b; background: linear-gradient(#f4f6f8, #c3cad2); border: 2px solid #15181b; border-radius: 4px;
+    box-shadow: 0 4px 0 #15181b; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  button.fkey small { font: 9px Helvetica, Arial, sans-serif; letter-spacing: .08em; opacity: .7; }
+  button.fkey:active, button.fkey.hit { transform: translateY(3px); box-shadow: 0 1px 0 #15181b; }
+  button.fkey.blue { background: linear-gradient(#3a6fc4, #1d4a96); color: #fff; }
+
+  .main { flex: 1 1 auto; min-height: 0; display: grid; gap: 10px; grid-template-rows: minmax(0, 1fr) 260px; }
+  .station { display: grid; grid-template-columns: 130px minmax(0, 1fr) 130px; gap: 14px; align-items: center; min-height: 0; }
+  .hopper { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .stack { width: 96px; height: 120px; position: relative; }
+  .stack i { position: absolute; left: 0; right: 0; height: 6px; background: #f2e3b8; border: 1px solid #b9a676; border-radius: 1px; }
+  .cardwrap { position: relative; display: flex; justify-content: center; align-items: center; min-height: 0; height: 100%; overflow: hidden; }
+  svg.card { width: 100%; max-height: 100%; height: auto; display: block; filter: drop-shadow(0 4px 8px rgba(0,0,0,.55));
+    transition: transform .22s ease-in, opacity .22s; }
+  svg.card.out { transform: translateX(110%); opacity: 0; }
+  svg.card.in { transform: translateX(-110%); opacity: 0; transition: none; }
+  .empty { position: absolute; font: 14px "Courier New", monospace; color: var(--cream); opacity: .8; text-align: center; }
+
+  .bottom { display: grid; grid-template-columns: minmax(0, 1fr) 560px; gap: 10px; min-height: 0; }
+  .col { display: flex; flex-direction: column; min-height: 0; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .stacker { flex: 1 1 auto; min-height: 0; overflow: auto; background: #050a06; border-radius: 3px; padding: 6px 0;
+    font: 13px/1.4 "Courier New", monospace; color: #5cff7a; text-shadow: 0 0 4px rgba(92,255,122,.45); white-space: pre; }
+  .stacker div { padding: 0 10px; cursor: pointer; }
+  .stacker div:hover { background: rgba(58,111,196,.25); }
+  .stacker div.sel { background: rgba(58,111,196,.5); }
+  .stacker span { color: #2f8a43; text-shadow: none; }
+  .keys { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .msg { font: 12px "Courier New", monospace; color: #b4ff8c; min-height: 1.3em; margin-top: 6px; }
+  .msg.bad { color: #ff9a85; }
+  .sendrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .help { font-size: 11px; line-height: 1.5; opacity: .85; margin-top: 8px; }
+  kbd { font: 700 10px "Courier New", monospace; background: var(--inset); color: var(--white); border-radius: 2px; padding: 1px 4px; }
+</style>
+</head>
+<body>
+<div class="cabinet">
+
+  <div class="panel">
+    <div class="title">
+      <h1>SIM390 CARD PUNCH</h1>
+      <span class="titleright"><span class="model">029-STYLE KEYPUNCH · 80 COLUMNS · MUSIC/SP 6.2 UM1</span>
+        <a class="push" href="/reader" target="sim390reader">Reader</a>
+        <a class="push" href="/printer" target="sim390printer">Printer</a>
+        <a class="push" href="/" target="sim390panel">Control panel</a>
+        <a class="push" href="/guide#punch" target="sim390guide" title="Operator's Guide (opens in a new tab)">Guide</a></span>
+    </div>
+    <div class="toprow">
+      <div class="lamps">
+        <div class="lampbox"><div class="lamp on" id="L-power"></div><span class="label">Power</span></div>
+        <div class="lampbox"><div class="lamp" id="L-card"></div><span class="label">Card in</span></div>
+        <div class="lampbox"><div class="lamp red" id="L-error"></div><span class="label">Key error</span></div>
+      </div>
+      <div class="readbox"><span class="label">Column</span><span class="readout big" id="colno">--</span></div>
+      <div class="readbox"><span class="label">Next stop</span><span class="readout" id="nextstop">--</span></div>
+      <div class="readbox"><span class="label">Program drum</span>
+        <select class="field" id="drum" title="Tab stops, as set by the program card on the drum">
+          <option value="">Off</option>
+          <option value="5,21,30" selected>MUSIC/SP /ID card: 5, 21, 30</option>
+          <option value="10,16,72">Assembler: 10, 16, 72</option>
+          <option value="7,73">FORTRAN: 7, 73</option>
+          <option value="8,12,73">COBOL: 8, 12, 73</option>
+          <option value="custom">Custom…</option>
+        </select></div>
+      <div class="switches">
+        <div class="switch on" id="sw-feed" title="Feed a new card when the last one is released"><div class="toggle"></div><span class="label">Auto feed</span></div>
+        <div class="switch on" id="sw-caps" title="The 029 punched capitals only. Turn off to punch small letters too (MUSIC/SP reads them)."><div class="toggle"></div><span class="label">Capitals only</span></div>
+        <div class="switch on" id="sw-sound" title="Punch sounds"><div class="toggle"></div><span class="label">Sound</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel station">
+      <div class="hopper"><span class="label">Hopper</span><div class="stack" id="hopperstack"></div><span class="note">Blank cards</span></div>
+      <div class="cardwrap">
+        <svg class="card" id="card" viewBox="0 0 1180 520" role="img" aria-label="Card in the punch station"></svg>
+        <div class="empty" id="empty">No card in the punch station.<br>Press FEED, or just start typing.</div>
+      </div>
+      <div class="hopper"><span class="label">Stacker</span><div class="stack" id="stackerstack"></div>
+        <span class="readout" id="stackcount">0</span><span class="note">Waste bin: <b id="waste">0</b></span></div>
+    </div>
+
+    <div class="bottom">
+      <div class="panel col">
+        <div class="head"><span class="label">Punched cards in the stacker (click one to punch it again)</span>
+          <div class="btns">
+            <button class="push" id="b-load" title="Put a deck from the library into the stacker, to add to it">Open deck…</button>
+            <button class="push red" id="b-waste" title="Throw the last card in the stacker into the waste bin">Waste last card</button>
+            <button class="push red" id="b-clearstack">Empty stacker</button></div></div>
+        <div class="stacker" id="stacker"></div>
+      </div>
+      <div class="panel col">
+        <div class="head"><span class="label">Function keys</span></div>
+        <div class="keys">
+          <button class="fkey" id="k-feed">FEED<small>F1</small></button>
+          <button class="fkey blue" id="k-rel">REL<small>Enter</small></button>
+          <button class="fkey" id="k-dup">DUP<small>F2</small></button>
+          <button class="fkey" id="k-skip">SKIP<small>Tab</small></button>
+          <button class="fkey" id="k-bksp">BKSP<small>Backspace</small></button>
+          <button class="fkey" id="k-clear">CLEAR<small>Esc</small></button>
+        </div>
+        <div class="sendrow">
+          <span class="label">Deck</span><input class="field" id="deckname" spellcheck="false" placeholder="DECK.NAME" style="width:200px">
+          <button class="push load" id="b-send" title="Save the stacker as a deck in the card reader's library">Send to reader</button>
+        </div>
+        <div class="msg" id="msg"></div>
+        <div class="help">Type to punch. <kbd>Enter</kbd> releases the card to the stacker. <kbd>Tab</kbd> skips to the next drum stop.
+          <kbd>F2</kbd> DUP copies the previous card up to the next stop. Unlike a real 029, <kbd>Backspace</kbd> lets you punch a column again.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// v1.6: if the helper asks for the passphrase, go to its sign-in page.
+(() => { const f = window.fetch.bind(window);
+  window.fetch = async (...a) => { const r = await f(...a);
+    if (r.status === 401) location.href = "/login"; return r; }; })();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const STORE = "sim390punch.v1";
+
+/* ---- Hollerith card code (IBM 029 / EBCDIC), as on the reader page. Rows: 12, 11, 0-9 ---- */
+const ROWS = ["12", "11", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+const HOL = {" ": [], "&": ["12"], "-": ["11"], "/": ["0", "1"],
+  "¢": ["12","8","2"], ".": ["12","8","3"], "<": ["12","8","4"], "(": ["12","8","5"], "+": ["12","8","6"], "|": ["12","8","7"],
+  "!": ["11","8","2"], "$": ["11","8","3"], "*": ["11","8","4"], ")": ["11","8","5"], ";": ["11","8","6"], "¬": ["11","8","7"],
+  ",": ["0","8","3"], "%": ["0","8","4"], "_": ["0","8","5"], ">": ["0","8","6"], "?": ["0","8","7"],
+  ":": ["8","2"], "#": ["8","3"], "@": ["8","4"], "'": ["8","5"], "=": ["8","6"], "\"": ["8","7"]};
+for (let d = 0; d <= 9; d++) HOL[String(d)] = [String(d)];
+"ABCDEFGHI".split("").forEach((c, i) => HOL[c] = ["12", String(i + 1)]);
+"JKLMNOPQR".split("").forEach((c, i) => HOL[c] = ["11", String(i + 1)]);
+"STUVWXYZ".split("").forEach((c, i) => HOL[c] = ["0", String(i + 2)]);
+"abcdefghi".split("").forEach((c, i) => HOL[c] = ["12", "0", String(i + 1)]);
+"jklmnopqr".split("").forEach((c, i) => HOL[c] = ["12", "11", String(i + 1)]);
+"stuvwxyz".split("").forEach((c, i) => HOL[c] = ["11", "0", String(i + 2)]);
+
+function esc(s) { return s.replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+/* ---- state ---- */
+let card = null;            // characters punched so far on the card in the station (array of 80), or null
+let col = 0;                // 0-based column under the punch
+let stacker = [];           // punched cards, oldest first
+let waste = 0, editing = -1, customStops = "";
+const sw = { feed: true, caps: true, sound: true };
+
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify({card, col, stacker, waste, sw, editing,
+    drum: $("drum").value, customStops, deck: $("deckname").value})); } catch (e) {}
+}
+function restore() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (!s) return;
+    card = s.card; col = s.col || 0; stacker = s.stacker || []; waste = s.waste || 0; editing = s.editing ?? -1;
+    Object.assign(sw, s.sw || {}); customStops = s.customStops || "";
+    if (s.drum !== undefined) {
+      if (s.drum === "custom" && customStops) addCustom(customStops);
+      $("drum").value = s.drum;
+    }
+    $("deckname").value = s.deck || "";
+  } catch (e) {}
+}
+
+/* ---- program drum ---- */
+function stops() {
+  const v = $("drum").value === "custom" ? customStops : $("drum").value;
+  return v.split(",").map(n => parseInt(n, 10) - 1).filter(n => n > 0 && n < 80).sort((a, b) => a - b);
+}
+function nextStop(from) { return stops().find(s => s > from); }
+function addCustom(v) {
+  const o = $("drum").querySelector('option[value="custom"]'); o.textContent = "Custom: " + v.replace(/,/g, ", ");
+}
+$("drum").onchange = () => {
+  if ($("drum").value === "custom") {
+    const v = (window.prompt("Tab stop columns, separated by commas (for example 10,16,72):", customStops || "10,16,72") || "")
+      .split(/[ ,]+/).map(n => parseInt(n, 10)).filter(n => n > 1 && n <= 80);
+    if (!v.length) { $("drum").value = ""; } else { customStops = v.join(","); addCustom(customStops); }
+  }
+  $("drum").blur(); render(); save();
+};
+
+/* ---- sound: short synthesized clicks, no sound files ---- */
+let actx = null;
+function noise(ms, vol, freq) {
+  if (!sw.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const n = Math.floor(actx.sampleRate * ms / 1000), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 0.8; g.gain.value = vol;
+    src.connect(f).connect(g).connect(actx.destination); src.start();
+  } catch (e) {}
+}
+const sndPunch = () => noise(28, 0.9, 1800), sndSpace = () => noise(14, 0.35, 2600),
+      sndFeed = () => { noise(90, 0.6, 500); setTimeout(() => noise(40, 0.5, 900), 80); },
+      sndErr = () => noise(160, 0.5, 300);
+
+/* ---- drawing the card ---- */
+function drawCard() {
+  const svg = $("card");
+  $("empty").style.display = card ? "none" : "block";
+  svg.style.visibility = card ? "visible" : "hidden";
+  if (!card) return;
+  const W = 1180, H = 520, x0 = 30, cw = 14.0, top = 62, rh = 36;
+  const colX = c => x0 + c * cw;
+  let g = `<path d="M24 0 H${W} V${H} H0 V24 Z" fill="#f2e3b8" stroke="#b9a676" stroke-width="2"/>`;
+  // program drum stops, marked faintly along the bottom edge
+  for (const s of stops()) g += `<path d="M${colX(s) + cw / 2} ${H - 30} l-5 8 h10 z" fill="#b9a676"/>`;
+  // punch head over the current column
+  if (col < 80) g += `<rect x="${colX(col)}" y="2" width="${cw}" height="${H - 4}" fill="rgba(58,111,196,.22)" stroke="rgba(29,74,150,.7)" stroke-width="1"/>`;
+  for (let r = 2; r < 12; r++) {
+    const y = top + r * rh + 22;
+    g += `<text x="${colX(0) + 3}" y="${y}" font-family="Courier New,monospace" font-size="17.3" fill="#8b7a50"
+          textLength="${cw * 80 - 6}" lengthAdjust="spacing">${ROWS[r].repeat(80)}</text>`;
+  }
+  for (let c = 0; c < 80; c++)
+    if ((c + 1) % 10 === 0 || c === 0)
+      g += `<text x="${colX(c) + cw / 2}" y="${top + 2 * rh + 34}" font-family="Helvetica,Arial" font-size="7" fill="#8b7a50" text-anchor="middle">${c + 1}</text>`;
+  g += `<text x="${W - 30}" y="${H - 10}" font-family="Helvetica,Arial" font-size="11" fill="#8b7a50" text-anchor="end" letter-spacing="3">SIM390 · MUSIC/SP 6.2 UM1 · CARD ${editing >= 0 ? editing + 1 : stacker.length + 1}${editing >= 0 ? " (REPUNCH)" : ""}</text>`;
+  const s = card.join("");
+  g += `<text x="${colX(0) + 3}" y="34" font-family="Courier New,monospace" font-size="17.3" font-weight="700" fill="#2c2418"
+        textLength="${cw * 80 - 6}" lengthAdjust="spacing" xml:space="preserve">${esc(s)}</text>`;
+  for (let c = 0; c < 80; c++) {
+    for (const r of (HOL[card[c]] || [])) {
+      const ri = ROWS.indexOf(r);
+      g += `<rect x="${colX(c) + 3}" y="${top + ri * rh + 6}" width="${cw - 6}" height="${rh - 12}" rx="1" fill="#1a1d20"/>`;
+    }
+  }
+  svg.innerHTML = g;
+}
+
+function drawStacks() {
+  const hop = $("hopperstack"); hop.innerHTML = "";
+  for (let i = 0; i < 14; i++) hop.innerHTML += `<i style="bottom:${i * 7}px"></i>`;
+  const st = $("stackerstack"), n = Math.min(14, Math.ceil(stacker.length / 2));
+  st.innerHTML = ""; for (let i = 0; i < n; i++) st.innerHTML += `<i style="bottom:${i * 7}px"></i>`;
+  $("stackcount").textContent = stacker.length + (stacker.length === 1 ? " card" : " cards");
+  $("waste").textContent = waste;
+}
+
+function drawStacker() {
+  const box = $("stacker");
+  box.innerHTML = stacker.map((c, i) =>
+    `<div data-i="${i}"${i === editing ? ' class="sel"' : ""}><span>${String(i + 1).padStart(4, " ")}  </span>${esc(c.replace(/\s+$/, "")) || " "}</div>`).join("")
+    || `<div style="cursor:default;opacity:.6">  The stacker is empty.</div>`;
+  if (editing < 0) box.scrollTop = box.scrollHeight;
+}
+
+function render() {
+  drawCard(); drawStacks(); drawStacker();
+  $("L-card").classList.toggle("on", !!card);
+  $("colno").textContent = card ? String(Math.min(col + 1, 80)).padStart(2, "0") : "--";
+  const ns = card ? nextStop(col) : undefined;
+  $("nextstop").textContent = ns !== undefined ? String(ns + 1) : "--";
+}
+
+function setMsg(t, bad) { $("msg").textContent = t; $("msg").classList.toggle("bad", !!bad); }
+function keyError(why) {
+  sndErr(); $("L-error").classList.add("on"); setMsg(why, true);
+  clearTimeout(keyError.t); keyError.t = setTimeout(() => $("L-error").classList.remove("on"), 900);
+}
+function flash(id) { const b = $(id); b.classList.add("hit"); setTimeout(() => b.classList.remove("hit"), 120); }
+
+/* ---- the keypunch functions ---- */
+function feed() {
+  if (card) return keyError("There's already a card in the punch station. Press REL first.");
+  card = Array(80).fill(" "); col = 0; sndFeed();
+  const svg = $("card"); svg.classList.add("in"); render();
+  requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.remove("in")));
+  save();
+}
+
+function release() {
+  if (!card) return keyError("No card to release.");
+  const text = card.join("").replace(/\s+$/, "");
+  if (editing >= 0) { stacker[editing] = text; setMsg(`Card ${editing + 1} punched again.`); editing = -1; }
+  else { stacker.push(text); setMsg(""); }
+  sndFeed();
+  const svg = $("card"); svg.classList.add("out");
+  setTimeout(() => {
+    svg.classList.remove("out"); card = null; col = 0; render(); save();
+    if (sw.feed) feed();
+  }, 230);
+}
+
+function punch(ch) {
+  if (!card) feed();
+  if (col >= 80) return keyError("Column 80 is the last one. Press REL (Enter) for the next card.");
+  if (sw.caps && /[a-z]/.test(ch)) ch = ch.toUpperCase();
+  if (!(ch in HOL)) return keyError(`"${ch}" isn't on the keypunch keyboard.`);
+  card[col] = ch; col++;
+  ch === " " ? sndSpace() : sndPunch();
+  setMsg(""); render(); save();
+}
+
+function skip() {
+  if (!card) return keyError("No card in the punch station.");
+  const ns = nextStop(col);
+  if (ns === undefined) { col = 80; } else { col = ns; }
+  sndSpace(); render(); save();
+}
+
+function dup() {
+  if (!card) return keyError("No card in the punch station.");
+  const prev = editing >= 0 ? stacker[editing] : stacker[stacker.length - 1];
+  if (prev === undefined) return keyError("DUP copies from the previous card, and there isn't one yet.");
+  const end = nextStop(col) ?? 80;
+  for (let c = col; c < end; c++) card[c] = (prev[c] || " ");
+  col = end; sndPunch(); setTimeout(sndPunch, 40); render(); save();
+}
+
+function backspace() {
+  if (!card || col === 0) return keyError("Already at column 1.");
+  col--; card[col] = " "; sndSpace(); render(); save();
+}
+
+function clearStation() {
+  if (!card) return;
+  if (card.join("").trim()) { waste++; setMsg("CLEAR: the card went into the waste bin."); }
+  editing = -1; card = null; col = 0; sndFeed(); render(); save();
+}
+
+/* ---- keyboard ---- */
+document.addEventListener("keydown", e => {
+  if ((e.target.matches && e.target.matches("input, select")) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const map = { Enter: ["k-rel", release], Tab: ["k-skip", skip], F2: ["k-dup", dup], F1: ["k-feed", feed],
+                Backspace: ["k-bksp", backspace], Escape: ["k-clear", clearStation] };
+  if (map[e.key]) { e.preventDefault(); flash(map[e.key][0]); map[e.key][1](); return; }
+  if (e.key.length === 1) { e.preventDefault(); punch(e.key); }
+});
+$("k-feed").onclick = feed; $("k-rel").onclick = release; $("k-dup").onclick = dup;
+$("k-skip").onclick = skip; $("k-bksp").onclick = backspace; $("k-clear").onclick = clearStation;
+document.querySelectorAll(".fkey").forEach(b => b.addEventListener("mouseup", () => b.blur()));
+
+for (const k of ["feed", "caps", "sound"]) {
+  const el = $("sw-" + k);
+  el.onclick = () => { sw[k] = !sw[k]; el.classList.toggle("on", sw[k]); save(); };
+}
+
+/* ---- stacker ---- */
+$("stacker").addEventListener("click", e => {
+  const d = e.target.closest("div[data-i]"); if (!d) return;
+  if (card && card.join("").trim() && !window.confirm("Throw the card in the punch station into the waste bin?")) return;
+  if (card && card.join("").trim()) waste++;
+  editing = +d.dataset.i; card = Array(80).fill(" "); col = 0;
+  setMsg(`Punching card ${editing + 1} again. DUP copies the old card; REL puts the new one in its place.`);
+  sndFeed(); render(); save();
+});
+$("b-waste").onclick = () => {
+  if (!stacker.length) return;
+  stacker.pop(); waste++; editing = -1; setMsg("The last card went into the waste bin."); render(); save();
+};
+$("b-clearstack").onclick = () => {
+  if (!stacker.length || !window.confirm(`Empty the stacker (${stacker.length} cards)?`)) return;
+  stacker = []; editing = -1; setMsg("Stacker emptied."); render(); save();
+};
+$("b-load").onclick = async () => {
+  try {
+    const r = await (await fetch("/api/reader")).json();
+    const names = r.decks.map(d => d.name.replace(/\.txt$/i, ""));
+    if (!names.length) return setMsg("The deck library is empty.", true);
+    const pick = window.prompt("Open which deck? Its cards go into the stacker so you can add to it.\n\n" + names.join("\n"), names[0]);
+    if (!pick) return;
+    const d = await (await fetch("/api/reader/deck/" + encodeURIComponent(pick.trim() + ".txt"))).json();
+    if (d.error) return setMsg(d.error, true);
+    if (stacker.length && !window.confirm("Replace the cards in the stacker?")) return;
+    stacker = d.text.replace(/\r\n?/g, "\n").replace(/\n+$/, "").split("\n").map(c => c.slice(0, 80));
+    editing = -1; $("deckname").value = d.name.replace(/\.txt$/i, "");
+    setMsg(`Opened ${d.name}: ${stacker.length} cards in the stacker.`); render(); save();
+  } catch (e) { setMsg("Helper not answering. Is sim390panel.py running?", true); }
+};
+$("b-send").onclick = async () => {
+  if (card && card.join("").trim()) release();
+  setTimeout(async () => {
+    if (!stacker.length) return setMsg("The stacker is empty: punch some cards first.", true);
+    const name = $("deckname").value.trim();
+    if (!name) { $("deckname").focus(); return setMsg("Give the deck a name first.", true); }
+    try {
+      const r = await (await fetch("/api/reader/save", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name, text: stacker.join("\n") + "\n"})})).json();
+      if (!r.ok) return setMsg(r.error, true);
+      setMsg(`Saved as ${r.name} in the card reader's library. Open the Reader page to check and load it.`);
+    } catch (e) { setMsg("Helper not answering. Is sim390panel.py running?", true); }
+  }, card ? 300 : 0);
+};
+$("deckname").addEventListener("input", save);
+$("deckname").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("deckname").blur(); } });
+
+restore();
+for (const k of ["feed", "caps", "sound"]) $("sw-" + k).classList.toggle("on", sw[k]);
+render();
+</script>
+</body>
+</html>
