@@ -1,25 +1,32 @@
-##CARD READER NOTE
+## Card Reader Note
 
-To use the card reader, replace the PASSWORD below with your BATCH password, which
-may be different from your USER login PASSWORD.
+To use the card reader, replace the password in the sample deck below with your **batch password**. It may be different from your normal sign-on password.
 
-To change or set a BATCH PASSWORD needed for batch jobs, which printing is, log into
-MUSIC/SP as USER $000, get to the GO prompt and do the following:
+### Setting or changing the batch password
 
+Batch jobs (printing included) need a batch password. To set or change it, sign on to MUSIC/SP as `$000`, get to the `*Go` prompt and enter:
+
+```
 /vip on
-codupd change $000 batchpw(newpw)               Where newpw is your new password
+codupd change $000 batchpw(newpw)
+```
 
+Replace `newpw` with your new password.
 
-Don't Cut-n-Paste the below since it contains notes
+> **Tip:** CODUPD stores the password in **capitals**, so type it in capitals on the card too (`/PASSWORD=NEWPW`). A lowercase password gives "incorrect password".
 
+### Sample deck
+
+```
 /END
 /ID CARDTST         $000000  010 500 000
-/PASSWORD=newpw                                 <- Whatever your new password is
+/PASSWORD=NEWPW
 /INC REXX
 say 'Hello from the Sim390 card reader!'
 say 'Today is' date() 'and the time is' time()
 /END
+```
 
+On the `/PASSWORD=` card, put your own batch password in place of `NEWPW`.
 
-Also notice that the batch job has to have a line (card) at the beginning and end with
-/END on that line. Otherwise it will not be run by MUSIC/SP
+> **Important:** The deck must start **and** end with a card that contains only `/END`. Without them, MUSIC/SP will not run the job.
