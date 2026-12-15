@@ -47,7 +47,7 @@ Sim390's virtual IBM 1403 printer writes everything MUSIC/SP prints to `printout
 To print a file from MUSIC/SP, use `PRINTBAT <file>`.
 
 ## Card Reader (`Sim390_reader.html`)
-
+<img width="1000" alt="webreader" src="https://github.com/user-attachments/assets/dd8c7ad4-4d65-4b56-b2c8-d69bb117b811" />
 Type a deck into the editor (it has an 80-column ruler), or drag a text file onto it. Each card is drawn as a punched card using the IBM 029 keypunch code, so you can flip through the deck and see the holes. **LOAD READER** saves the deck and points Sim390's reader 00C at it. MUSIC/SP reads it straight away and runs it as a batch job, and its printout appears on the Line Printer page.
 
 A MUSIC/SP job deck looks like this:
