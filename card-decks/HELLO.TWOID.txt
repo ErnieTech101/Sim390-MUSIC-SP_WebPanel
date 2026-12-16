@@ -1,7 +1,6 @@
 /END
 /ID CARDTST         $000000  010 500 000
-/PASSWORD=Cessna172
+/PASSWORD=xxxxxxxx
 /INC REXX
-say 'Hello from the Sim390 card reader!'
-say 'Today is' date() 'and the time is' time()
+say 'Hello,world from the Sim390 IBM 2540 card reader at iodevice 00C!'
 /END
